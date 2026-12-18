@@ -1,0 +1,1106 @@
+<!DOCTYPE html>
+<html lang="ru" data-theme="white">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>FarEastGo · Дальний Восток на кончиках пальцев</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Unbounded:wght@400;600;700;900&family=Golos+Text:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+/* ============ TOKENS ============ */
+:root{
+  --bg:#eef3f6; --surface:#ffffff; --surface-2:#f5f9fb; --ink:#0a1b28; --muted:#4d6472;
+  --line:#dce6ec; --primary:#0c6fae; --accent:#ff7a3d; --ocean-deep:#0a2740; --ocean-mid:#0e4f7d;
+  --sea-a:#a9dbea; --sea-b:#6cbcd8; --land:#e6eddb; --land-edge:#b9cbaa; --route:#ff7a3d;
+  --shadow:0 2px 6px rgba(10,27,40,.06),0 22px 48px -24px rgba(10,27,40,.28);
+  --radius:16px; --maxw:1240px; --nav-h:70px;
+}
+[data-theme="blue"]{
+  --bg:#061826; --surface:#0c2a3f; --surface-2:#0f3350; --ink:#eaf4f8; --muted:#93b0c2;
+  --line:#1c4059; --primary:#3aa6e6; --accent:#ffb066; --ocean-deep:#04121e; --ocean-mid:#0a2c48;
+  --sea-a:#0e3a58; --sea-b:#164e74; --land:#123a52; --land-edge:#256b96; --route:#ffb066;
+  --shadow:0 2px 6px rgba(0,0,0,.4),0 26px 56px -22px rgba(0,0,0,.7);
+}
+*{box-sizing:border-box;margin:0;padding:0}
+html{scroll-behavior:smooth;-webkit-text-size-adjust:100%}
+body{font-family:"Golos Text",system-ui,sans-serif;background:var(--bg);color:var(--ink);line-height:1.55;overflow-x:hidden;font-weight:400}
+h1,h2,h3,h4,.disp{font-family:"Unbounded","Golos Text",sans-serif;line-height:1.02;letter-spacing:-.01em}
+a{color:inherit;text-decoration:none}
+img{display:block;width:100%;height:100%;object-fit:cover}
+::selection{background:var(--accent);color:#fff}
+:focus-visible{outline:2px solid var(--primary);outline-offset:3px;border-radius:4px}
+
+/* ambient layers */
+.bg-layers{position:fixed;inset:0;z-index:-1;pointer-events:none}
+.contours{position:absolute;inset:-10%;opacity:.5}
+[data-theme="white"] .contours{stroke:#bcd6e2}
+[data-theme="blue"] .contours{stroke:#123c58}
+.grain{position:absolute;inset:0;opacity:.05;mix-blend-mode:multiply;
+  background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='140' height='140'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='2'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E")}
+[data-theme="blue"] .grain{mix-blend-mode:screen;opacity:.06}
+
+.wrap{max-width:var(--maxw);margin:0 auto;padding:0 clamp(18px,4vw,40px)}
+section{padding:clamp(64px,9vw,120px) 0;position:relative}
+.kicker{font-family:"Unbounded";font-size:.72rem;font-weight:600;letter-spacing:.22em;text-transform:uppercase;color:var(--primary);display:inline-flex;align-items:center;gap:.6em}
+.kicker::before{content:"";width:26px;height:2px;background:var(--accent)}
+.sec-head{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:end;gap:24px;margin-bottom:clamp(30px,4vw,52px)}
+.sec-title{font-size:clamp(2rem,5vw,3.4rem);font-weight:800;max-width:16ch}
+.sec-sub{color:var(--muted);max-width:42ch;font-size:1.02rem}
+
+.btn{font-family:"Unbounded";font-weight:600;font-size:.9rem;display:inline-flex;align-items:center;gap:.55em;padding:.85em 1.4em;border-radius:999px;border:1px solid transparent;cursor:pointer;transition:transform .25s cubic-bezier(.2,.8,.2,1),box-shadow .25s,background .25s,color .25s,border-color .25s}
+.btn svg{width:18px;height:18px}
+.btn-primary{background:var(--primary);color:#fff;box-shadow:0 10px 26px -12px color-mix(in srgb,var(--primary) 70%,transparent)}
+.btn-primary:hover{transform:translateY(-3px);box-shadow:0 18px 34px -14px color-mix(in srgb,var(--primary) 80%,transparent)}
+.btn-accent{background:var(--accent);color:#1a0f06}
+.btn-accent:hover{transform:translateY(-3px)}
+.btn-ghost{border-color:var(--line);color:var(--ink);background:var(--surface)}
+.btn-ghost:hover{border-color:var(--primary);color:var(--primary);transform:translateY(-3px)}
+
+.chip{font-family:"Unbounded";font-size:.72rem;font-weight:600;letter-spacing:.04em;padding:.4em .8em;border-radius:999px;border:1px solid var(--line);background:var(--surface-2);color:var(--muted);display:inline-flex;align-items:center;gap:.4em}
+.tag{font-family:"Unbounded";font-size:.68rem;font-weight:600;letter-spacing:.08em;text-transform:uppercase;padding:.35em .7em;border-radius:6px;background:color-mix(in srgb,var(--primary) 14%,transparent);color:var(--primary)}
+.tag.vulcan{background:rgba(214,84,58,.16);color:#d6543a}
+.tag.gastro{background:rgba(255,122,61,.16);color:#e0651f}
+.tag.nature{background:rgba(46,140,90,.16);color:#2c8a5a}
+.tag.bay{background:rgba(12,111,174,.14);color:var(--primary)}
+.tag.isle{background:rgba(90,120,150,.16);color:#5a7896}
+.tag.city{background:rgba(255,122,61,.16);color:#e0651f}
+
+/* reveal + mask */
+.reveal{opacity:0;transform:translateY(26px);transition:opacity .8s cubic-bezier(.2,.7,.2,1),transform .8s cubic-bezier(.2,.7,.2,1)}
+.reveal.in{opacity:1;transform:none}
+.mask{clip-path:inset(0 100% 0 0);transition:clip-path 1s cubic-bezier(.7,0,.2,1)}
+.mask.in{clip-path:inset(0 0 0 0)}
+
+/* ============ NAV ============ */
+.nav{position:sticky;top:0;z-index:60;height:var(--nav-h);display:flex;align-items:center;backdrop-filter:blur(12px);background:color-mix(in srgb,var(--bg) 82%,transparent);border-bottom:1px solid var(--line);transition:background .3s,border-color .3s}
+.nav-inner{width:100%;max-width:var(--maxw);margin:0 auto;padding:0 clamp(18px,4vw,40px);display:flex;align-items:center;gap:20px}
+.brand{display:flex;align-items:center;gap:11px;font-family:"Unbounded";font-weight:800;font-size:1.15rem;letter-spacing:-.02em}
+.brand-mark{width:38px;height:38px;flex:none}
+.brand b{color:var(--primary)}
+.nav-links{display:flex;gap:6px;margin-left:auto}
+.nav-links a{font-size:.92rem;font-weight:500;color:var(--muted);padding:.5em .8em;border-radius:8px;transition:color .2s,background .2s}
+.nav-links a:hover{color:var(--ink);background:var(--surface-2)}
+.controls{display:flex;align-items:center;gap:10px}
+.lang-seg{display:flex;background:var(--surface-2);border:1px solid var(--line);border-radius:999px;padding:3px}
+.lang-seg button{font-family:"Unbounded";font-size:.78rem;font-weight:600;border:0;background:transparent;color:var(--muted);padding:.4em .7em;border-radius:999px;cursor:pointer;transition:.2s}
+.lang-seg button.active{background:var(--primary);color:#fff}
+.theme-btn{width:40px;height:40px;border-radius:999px;border:1px solid var(--line);background:var(--surface-2);color:var(--ink);cursor:pointer;display:grid;place-items:center;transition:.25s}
+.theme-btn:hover{border-color:var(--primary);transform:rotate(-12deg)}
+.theme-btn svg{width:19px;height:19px}
+.menu-btn{display:none;width:42px;height:42px;border-radius:10px;border:1px solid var(--line);background:var(--surface-2);color:var(--ink);cursor:pointer}
+.menu-btn svg{width:22px;height:22px}
+
+/* ============ HERO ============ */
+.hero{padding-top:clamp(40px,6vw,72px);padding-bottom:0}
+.hero-grid{display:grid;grid-template-columns:minmax(0,1.05fr) minmax(0,1.35fr);gap:clamp(28px,4vw,56px);align-items:center}
+.hero h1{font-size:clamp(2.7rem,7.2vw,5.6rem);font-weight:900;margin:.35em 0 .3em}
+.hero h1 em{font-style:normal;color:var(--primary);position:relative;white-space:nowrap}
+.hero h1 em::after{content:"";position:absolute;left:0;right:0;bottom:.08em;height:.14em;background:var(--accent);z-index:-1;border-radius:2px;transform:scaleX(0);transform-origin:left;animation:uline 1s .6s cubic-bezier(.7,0,.2,1) forwards}
+@keyframes uline{to{transform:scaleX(1)}}
+.lede{font-size:clamp(1.05rem,1.6vw,1.25rem);color:var(--muted);max-width:44ch;margin-bottom:1.6em}
+.cta-row{display:flex;flex-wrap:wrap;gap:12px;margin-bottom:1.6em}
+.stats{list-style:none;display:flex;flex-wrap:wrap;gap:26px}
+.stats li{display:flex;flex-direction:column}
+.stats b{font-family:"Unbounded";font-size:1.9rem;font-weight:800;color:var(--ink);line-height:1}
+.stats span{font-size:.82rem;color:var(--muted);margin-top:.3em}
+.scroll-cue{margin-top:2.4em;display:inline-flex;align-items:center;gap:.6em;font-family:"Unbounded";font-size:.72rem;letter-spacing:.18em;text-transform:uppercase;color:var(--muted)}
+.scroll-cue i{width:1px;height:34px;background:linear-gradient(var(--primary),transparent);position:relative;overflow:hidden}
+.scroll-cue i::after{content:"";position:absolute;top:-14px;left:0;width:1px;height:14px;background:var(--accent);animation:drip 1.8s infinite}
+@keyframes drip{to{top:34px}}
+
+/* map card in hero */
+.map-card{background:var(--surface);border:1px solid var(--line);border-radius:22px;padding:14px;box-shadow:var(--shadow);position:relative;overflow:hidden}
+.map-toolbar{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:4px 6px 12px;flex-wrap:wrap}
+.region-tabs{display:flex;gap:4px;background:var(--surface-2);border:1px solid var(--line);border-radius:999px;padding:4px}
+.region-tabs button{font-family:"Unbounded";font-size:.76rem;font-weight:600;border:0;background:transparent;color:var(--muted);padding:.5em .9em;border-radius:999px;cursor:pointer;transition:.25s;white-space:nowrap}
+.region-tabs button.active{background:var(--primary);color:#fff;box-shadow:0 6px 16px -8px var(--primary)}
+.legend{display:flex;gap:12px;font-size:.72rem;color:var(--muted);font-family:"Unbounded"}
+.legend span{display:inline-flex;align-items:center;gap:.4em}
+.dot-key{width:9px;height:9px;border-radius:50%}
+.map-stage{position:relative;border-radius:14px;overflow:hidden;background:radial-gradient(120% 120% at 30% 10%,var(--sea-a),var(--sea-b))}
+[data-theme="blue"] .map-stage{background:radial-gradient(120% 120% at 30% 10%,#0d3350,#061a2b)}
+.map-svg{display:block;width:100%;aspect-ratio:1000/640}
+.land-shape{fill:var(--land);stroke:var(--land-edge);stroke-width:1.4;vector-effect:non-scaling-stroke;transition:fill .4s,stroke .4s}
+.sea-line{fill:none;stroke:color-mix(in srgb,var(--primary) 40%,transparent);stroke-width:1;vector-effect:non-scaling-stroke;opacity:.5}
+.route-line{fill:none;stroke:var(--route);stroke-width:2.4;stroke-dasharray:2 9;stroke-linecap:round;vector-effect:non-scaling-stroke;opacity:.85;animation:flow 14s linear infinite}
+@keyframes flow{to{stroke-dashoffset:-220}}
+.grid-line{stroke:color-mix(in srgb,var(--ink) 8%,transparent);stroke-width:.6;vector-effect:non-scaling-stroke}
+.map-label{font-family:"Unbounded";font-weight:600;fill:var(--muted);paint-order:stroke;stroke:var(--surface);stroke-width:3px;stroke-linejoin:round}
+.poi{cursor:pointer}
+.poi-ring{fill:none;stroke:var(--ring);stroke-width:2;opacity:.9}
+.poi-dot{fill:var(--ring)}
+.poi-pulse{fill:var(--ring);opacity:.35;transform-box:fill-box;transform-origin:center;animation:pulse 2.6s ease-out infinite}
+@keyframes pulse{0%{r:5;opacity:.5}70%{r:16;opacity:0}100%{opacity:0}}
+.poi text{font-family:"Unbounded";font-size:11px;font-weight:600;fill:var(--ink);paint-order:stroke;stroke:var(--surface);stroke-width:3.4px;stroke-linejoin:round;opacity:0;transition:opacity .2s}
+.poi:hover text,.poi.sel text{opacity:1}
+.poi:hover .poi-dot,.poi.sel .poi-dot{r:7}
+.radar-sweep{transform-box:view-box;transform-origin:var(--cx) var(--cy);animation:sweep 9s linear infinite;opacity:.5}
+@keyframes sweep{to{transform:rotate(360deg)}}
+.compass{position:absolute;right:14px;top:14px;width:46px;height:46px;opacity:.85}
+.compass-n{fill:var(--accent)}.compass-s{fill:var(--muted)}
+.compass text{font-family:"Unbounded";font-size:9px;fill:var(--muted);font-weight:700}
+.scalebar{position:absolute;left:14px;bottom:12px;font-family:"Unbounded";font-size:.68rem;color:var(--muted);display:flex;align-items:center;gap:6px}
+.scalebar i{width:44px;height:2px;background:var(--muted);position:relative}
+.scalebar i::before,.scalebar i::after{content:"";position:absolute;top:-3px;width:2px;height:8px;background:var(--muted)}
+.scalebar i::before{left:0}.scalebar i::after{right:0}
+
+/* tooltip + detail panel */
+.tip{position:absolute;z-index:5;pointer-events:none;transform:translate(-50%,-140%);background:var(--ink);color:var(--bg);font-size:.78rem;font-weight:600;padding:.4em .7em;border-radius:8px;white-space:nowrap;opacity:0;transition:opacity .15s;box-shadow:0 8px 20px -8px rgba(0,0,0,.5)}
+.tip.show{opacity:1}
+.detail-panel{position:absolute;left:12px;right:12px;bottom:12px;z-index:6;background:var(--surface);border:1px solid var(--line);border-radius:16px;padding:16px 18px;box-shadow:var(--shadow);transform:translateY(130%);transition:transform .45s cubic-bezier(.2,.8,.2,1);display:flex;gap:16px;align-items:flex-start}
+.detail-panel.open{transform:none}
+.dp-media{width:96px;height:96px;flex:none;border-radius:12px;overflow:hidden;background:var(--surface-2)}
+.dp-body{flex:1;min-width:0}
+.dp-close{position:absolute;right:12px;top:12px;width:30px;height:30px;border-radius:8px;border:1px solid var(--line);background:var(--surface-2);color:var(--muted);cursor:pointer;font-size:1.1rem;line-height:1}
+.dp-name{font-size:1.15rem;font-weight:700;margin:.15em 0}
+.dp-region{font-size:.78rem;color:var(--muted);margin-bottom:.5em}
+.dp-desc{font-size:.9rem;color:var(--muted);margin-bottom:.7em}
+.dp-meta{display:flex;gap:16px;flex-wrap:wrap;font-size:.8rem;color:var(--muted);font-family:"Unbounded"}
+.dp-meta b{color:var(--ink)}
+
+/* ============ MARQUEE ============ */
+.marquee{border-block:1px solid var(--line);background:var(--surface);overflow:hidden;padding:14px 0}
+.mq-track{display:flex;gap:40px;width:max-content;animation:mq 34s linear infinite}
+.mq-track span{font-family:"Unbounded";font-weight:600;font-size:1.05rem;color:var(--muted);display:inline-flex;align-items:center;gap:14px;white-space:nowrap}
+.mq-track span::before{content:"◆";color:var(--accent);font-size:.7rem}
+@keyframes mq{to{transform:translateX(-50%)}}
+
+/* ============ ROUTES ============ */
+.routes-layout{display:grid;grid-template-columns:1fr 1.15fr;gap:clamp(24px,3vw,44px);align-items:start}
+.route-list{display:flex;flex-direction:column;gap:12px}
+.route-item{text-align:left;background:var(--surface);border:1px solid var(--line);border-radius:14px;padding:16px 18px;cursor:pointer;transition:.28s;display:flex;gap:14px;align-items:center;position:relative;overflow:hidden}
+.route-item::before{content:"";position:absolute;left:0;top:0;bottom:0;width:4px;background:var(--rc);transform:scaleY(0);transform-origin:top;transition:transform .3s}
+.route-item:hover{border-color:var(--rc);transform:translateX(4px)}
+.route-item:hover::before,.route-item.active::before{transform:scaleY(1)}
+.route-item.active{border-color:var(--rc);background:color-mix(in srgb,var(--rc) 8%,var(--surface));box-shadow:var(--shadow)}
+.ri-icon{width:44px;height:44px;flex:none;border-radius:11px;display:grid;place-items:center;background:color-mix(in srgb,var(--rc) 16%,transparent);color:var(--rc)}
+.ri-icon svg{width:22px;height:22px}
+.ri-main{flex:1;min-width:0}
+.ri-name{font-family:"Unbounded";font-weight:700;font-size:1.02rem}
+.ri-regions{font-size:.8rem;color:var(--muted);margin-top:.15em}
+.ri-stats{display:flex;gap:12px;font-size:.78rem;color:var(--muted);font-family:"Unbounded";margin-top:.4em}
+.ri-arrow{color:var(--rc);opacity:0;transform:translateX(-6px);transition:.28s}
+.route-item:hover .ri-arrow,.route-item.active .ri-arrow{opacity:1;transform:none}
+.route-preview{position:sticky;top:calc(var(--nav-h) + 20px);background:var(--surface);border:1px solid var(--line);border-radius:20px;overflow:hidden;box-shadow:var(--shadow)}
+.rp-img{aspect-ratio:16/10;overflow:hidden;position:relative}
+.rp-img img{transition:transform 6s ease}
+.route-preview:hover .rp-img img{transform:scale(1.08)}
+.rp-flag{position:absolute;left:14px;top:14px;z-index:2}
+.rp-body{padding:22px}
+.rp-title{font-size:1.5rem;font-weight:800;margin-bottom:.3em}
+.rp-desc{color:var(--muted);font-size:.95rem;margin-bottom:1.1em}
+.rp-chips{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:1.2em}
+.rp-timeline{display:flex;flex-direction:column;gap:0;margin-bottom:1.2em}
+.rp-stop{display:flex;gap:14px;padding:10px 0;position:relative}
+.rp-stop:not(:last-child)::before{content:"";position:absolute;left:6px;top:22px;bottom:-2px;width:2px;background:var(--line)}
+.rs-node{width:14px;height:14px;flex:none;border-radius:50%;border:3px solid var(--surface);background:var(--rc);margin-top:4px;box-shadow:0 0 0 1px var(--line)}
+.rs-day{font-family:"Unbounded";font-size:.72rem;color:var(--rc);font-weight:700}
+.rs-name{font-weight:600}
+.rp-foot{display:flex;justify-content:space-between;align-items:center;gap:14px;border-top:1px solid var(--line);padding-top:16px}
+.rp-price{font-family:"Unbounded";font-weight:800;font-size:1.4rem}
+.rp-price small{font-size:.7rem;color:var(--muted);font-weight:400;display:block}
+
+/* ============ GALLERY ============ */
+.gallery{columns:3;column-gap:16px}
+@media(max-width:900px){.gallery{columns:2}}
+@media(max-width:560px){.gallery{columns:1}}
+.gitem{break-inside:avoid;margin-bottom:16px;position:relative;border-radius:16px;overflow:hidden;cursor:pointer;box-shadow:var(--shadow);isolation:isolate}
+.gitem img{transition:transform .8s cubic-bezier(.2,.7,.2,1),filter .4s}
+.gitem:hover img{transform:scale(1.07)}
+.gitem::after{content:"";position:absolute;inset:0;background:linear-gradient(to top,rgba(4,18,30,.72),transparent 55%);z-index:1;opacity:.9;transition:opacity .3s}
+.g-cap{position:absolute;left:0;right:0;bottom:0;z-index:2;padding:16px;color:#fff}
+.g-cap h4{font-size:1.15rem;font-weight:700}
+.g-cap p{font-size:.82rem;opacity:.85;margin-top:.2em}
+.g-badge{position:absolute;top:12px;left:12px;z-index:2}
+.lightbox{position:fixed;inset:0;z-index:200;background:rgba(4,14,24,.9);backdrop-filter:blur(6px);display:none;place-items:center;padding:24px}
+.lightbox.open{display:grid}
+.lb-figure{max-width:min(1100px,92vw);text-align:center}
+.lb-figure img{max-height:74vh;width:auto;border-radius:14px;box-shadow:0 40px 80px -30px #000}
+.lb-cap{color:#fff;margin-top:16px}
+.lb-cap h4{font-size:1.4rem}
+.lb-cap p{color:#9fc0d4;font-size:.9rem}
+.lb-nav{position:absolute;top:50%;transform:translateY(-50%);width:52px;height:52px;border-radius:50%;border:1px solid rgba(255,255,255,.25);background:rgba(255,255,255,.08);color:#fff;font-size:1.6rem;cursor:pointer;display:grid;place-items:center;transition:.2s}
+.lb-nav:hover{background:var(--primary);border-color:var(--primary)}
+.lb-prev{left:24px}.lb-next{right:24px}
+.lb-close{position:absolute;top:22px;right:24px;width:44px;height:44px;border-radius:50%;border:1px solid rgba(255,255,255,.25);background:rgba(255,255,255,.08);color:#fff;font-size:1.4rem;cursor:pointer}
+
+/* ============ APP SHOWCASE ============ */
+.appshow{background:linear-gradient(160deg,var(--surface),var(--surface-2));border:1px solid var(--line);border-radius:26px;padding:clamp(28px,4vw,56px);position:relative;overflow:hidden}
+.appshow::before{content:"";position:absolute;right:-120px;top:-120px;width:360px;height:360px;border-radius:50%;background:radial-gradient(circle,color-mix(in srgb,var(--primary) 22%,transparent),transparent 70%)}
+.as-grid{display:grid;grid-template-columns:1.1fr 1fr;gap:clamp(30px,4vw,60px);align-items:center;position:relative}
+.as-copy h2{font-size:clamp(1.9rem,4vw,3rem);font-weight:800;margin-bottom:.4em}
+.feat{list-style:none;display:flex;flex-direction:column;gap:16px;margin-top:24px}
+.feat li{display:flex;gap:14px;align-items:flex-start}
+.fi{width:42px;height:42px;flex:none;border-radius:11px;display:grid;place-items:center;background:color-mix(in srgb,var(--primary) 14%,transparent);color:var(--primary)}
+.fi svg{width:22px;height:22px}
+.feat b{font-family:"Unbounded";font-size:1rem;display:block}
+.feat p{color:var(--muted);font-size:.9rem}
+.store{display:flex;gap:12px;margin-top:26px;flex-wrap:wrap}
+.store a{display:flex;align-items:center;gap:10px;background:var(--ink);color:var(--bg);padding:.7em 1.1em;border-radius:12px;transition:.25s}
+.store a:hover{transform:translateY(-3px)}
+.store svg{width:24px;height:24px}
+.store small{font-size:.62rem;display:block;opacity:.7}
+.store strong{font-family:"Unbounded";font-size:.95rem}
+.device-stack{position:relative;perspective:1400px;display:flex;justify-content:center;align-items:center;min-height:520px}
+.phone{width:270px;height:560px;background:#0a1622;border-radius:42px;padding:12px;box-shadow:0 40px 80px -30px rgba(0,0,0,.6),inset 0 0 0 2px rgba(255,255,255,.06);position:relative;z-index:3;transform:rotateY(-14deg) rotateX(4deg);transition:transform .5s}
+.device-stack:hover .phone{transform:rotateY(-6deg) rotateX(2deg)}
+.phone-screen{width:100%;height:100%;border-radius:32px;overflow:hidden;background:var(--surface);position:relative;display:flex;flex-direction:column}
+.ph-notch{position:absolute;top:12px;left:50%;transform:translateX(-50%);width:96px;height:24px;background:#0a1622;border-radius:14px;z-index:5}
+.ph-status{display:flex;justify-content:space-between;padding:14px 20px 6px;font-family:"Unbounded";font-size:.68rem;color:var(--muted);font-weight:600}
+.ph-hero{position:relative;height:150px;overflow:hidden}
+.ph-hero img{filter:brightness(.9)}
+.ph-search{position:absolute;left:14px;right:14px;bottom:-20px;background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:9px 12px;display:flex;align-items:center;gap:8px;font-size:.78rem;color:var(--muted);box-shadow:var(--shadow);z-index:4}
+.ph-map{flex:1;position:relative;margin:26px 14px 14px;border-radius:14px;overflow:hidden;background:radial-gradient(120% 120% at 30% 10%,var(--sea-a),var(--sea-b))}
+.ph-route{position:absolute;inset:0}
+.ph-sheet{background:var(--surface);border-radius:18px 18px 0 0;padding:14px 16px 18px;box-shadow:0 -10px 30px -18px rgba(0,0,0,.4);position:relative;z-index:4}
+.ph-grip{width:40px;height:4px;border-radius:2px;background:var(--line);margin:0 auto 12px}
+.ph-card-mini{display:flex;gap:12px;align-items:center}
+.ph-card-mini .pmi{width:52px;height:52px;border-radius:10px;overflow:hidden;flex:none}
+.ph-tabbar{display:flex;justify-content:space-around;padding:10px 0 14px;background:var(--surface);border-top:1px solid var(--line)}
+.ph-tabbar div{color:var(--muted);font-size:.6rem;font-family:"Unbounded";display:flex;flex-direction:column;align-items:center;gap:3px}
+.ph-tabbar div.on{color:var(--primary)}
+.ph-tabbar svg{width:20px;height:20px}
+.laptop{position:absolute;left:-14%;top:8%;width:560px;z-index:1;transform:rotateY(16deg) translateZ(-40px);transition:transform .5s;box-shadow:0 40px 90px -30px rgba(0,0,0,.55)}
+.device-stack:hover .laptop{transform:rotateY(10deg) translateZ(-20px)}
+.lp-base{height:14px;background:linear-gradient(#c9d4dc,#9fb0bb);border-radius:0 0 12px 12px;margin:0 -18px}
+.lp-frame{background:#0a1622;border-radius:14px 14px 4px 4px;padding:10px 10px 12px}
+.lp-screen{border-radius:8px;overflow:hidden;background:var(--surface);aspect-ratio:16/10;display:flex;flex-direction:column}
+.lp-bar{display:flex;align-items:center;gap:8px;padding:8px 12px;border-bottom:1px solid var(--line);font-family:"Unbounded";font-size:.6rem;color:var(--muted)}
+.lp-bar i{width:9px;height:9px;border-radius:50%;background:var(--line)}
+.lp-bar i:nth-child(1){background:#ff5f57}.lp-bar i:nth-child(2){background:#febc2e}.lp-bar i:nth-child(3){background:#28c840}
+.lp-app{flex:1;display:grid;grid-template-columns:150px 1fr;min-height:0}
+.lp-side{border-right:1px solid var(--line);padding:10px;display:flex;flex-direction:column;gap:6px}
+.lp-side b{font-family:"Unbounded";font-size:.72rem;color:var(--ink);margin-bottom:4px}
+.lp-side span{font-size:.62rem;color:var(--muted);padding:5px 8px;border-radius:7px}
+.lp-side span.on{background:color-mix(in srgb,var(--primary) 14%,transparent);color:var(--primary);font-weight:600}
+.lp-main{padding:10px;display:flex;flex-direction:column;gap:8px;min-height:0}
+.lp-hero{border-radius:8px;overflow:hidden;height:96px;position:relative}
+.lp-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+.lp-cell{border:1px solid var(--line);border-radius:8px;overflow:hidden}
+.lp-cell .lc-i{height:44px}.lp-cell p{font-size:.52rem;padding:5px 6px;color:var(--muted)}
+.lp-cell p b{color:var(--ink);display:block;font-size:.56rem}
+
+/* ============ TESTIMONIALS ============ */
+.cards-scatter{display:grid;grid-template-columns:repeat(auto-fill,minmax(280px,1fr));gap:22px}
+.tcard{background:var(--surface);border:1px solid var(--line);border-radius:18px;padding:24px;box-shadow:var(--shadow);transition:transform .35s cubic-bezier(.2,.8,.2,1),box-shadow .35s;position:relative}
+.tcard:nth-child(odd){transform:rotate(-1.4deg)}
+.tcard:nth-child(even){transform:rotate(1.2deg)}
+.tcard:hover{transform:rotate(0) translateY(-6px);box-shadow:0 30px 60px -28px rgba(10,27,40,.4)}
+.stars{color:var(--accent);letter-spacing:2px;font-size:.9rem;margin-bottom:12px}
+.tquote{font-size:1.02rem;line-height:1.5;margin-bottom:18px}
+.tperson{display:flex;align-items:center;gap:12px}
+.tavatar{width:44px;height:44px;border-radius:50%;overflow:hidden;flex:none;border:2px solid var(--surface-2)}
+.tp-name{font-family:"Unbounded";font-weight:700;font-size:.92rem}
+.tp-role{font-size:.78rem;color:var(--muted)}
+.qmark{position:absolute;right:20px;top:14px;font-family:"Unbounded";font-size:3rem;color:color-mix(in srgb,var(--primary) 18%,transparent);line-height:1}
+
+/* ============ CTA BAND ============ */
+.band{background:linear-gradient(120deg,var(--ocean-deep),var(--ocean-mid));color:#eaf4f8;border-radius:26px;padding:clamp(36px,5vw,64px);position:relative;overflow:hidden;text-align:center}
+.band::after{content:"";position:absolute;inset:0;background:radial-gradient(60% 120% at 80% 0%,rgba(255,122,61,.25),transparent 60%),repeating-linear-gradient(0deg,transparent 0 38px,rgba(255,255,255,.03) 38px 39px)}
+.band>*{position:relative;z-index:1}
+.band h2{font-size:clamp(1.9rem,4.5vw,3.2rem);font-weight:800;margin-bottom:.4em}
+.band p{opacity:.85;max-width:52ch;margin:0 auto 1.6em}
+.download-form{display:flex;gap:10px;max-width:460px;margin:0 auto;flex-wrap:wrap;justify-content:center}
+.download-form input{flex:1;min-width:200px;padding:.9em 1.1em;border-radius:999px;border:1px solid rgba(255,255,255,.25);background:rgba(255,255,255,.1);color:#fff;font-family:inherit;font-size:.95rem}
+.download-form input::placeholder{color:rgba(255,255,255,.6)}
+
+/* ============ FOOTER ============ */
+.footer{border-top:1px solid var(--line);padding:clamp(48px,6vw,80px) 0 40px;background:var(--surface)}
+.ft-grid{display:grid;grid-template-columns:1.6fr repeat(3,1fr);gap:36px}
+.ft-brand p{color:var(--muted);max-width:34ch;margin:16px 0}
+.socials{display:flex;gap:10px}
+.socials a{width:40px;height:40px;border-radius:10px;border:1px solid var(--line);display:grid;place-items:center;color:var(--muted);transition:.25s}
+.socials a:hover{color:#fff;background:var(--primary);border-color:var(--primary);transform:translateY(-3px)}
+.socials svg{width:19px;height:19px}
+.ft-col h4{font-family:"Unbounded";font-size:.82rem;letter-spacing:.1em;text-transform:uppercase;color:var(--muted);margin-bottom:14px}
+.ft-col a{display:block;padding:5px 0;color:var(--ink);font-size:.95rem;transition:.2s}
+.ft-col a:hover{color:var(--primary);padding-left:6px}
+.ft-bottom{display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:14px;margin-top:44px;padding-top:22px;border-top:1px solid var(--line);color:var(--muted);font-size:.85rem}
+
+/* ============ RESPONSIVE ============ */
+@media(max-width:1024px){
+  .hero-grid{grid-template-columns:1fr}
+  .routes-layout{grid-template-columns:1fr}
+  .route-preview{position:static}
+  .as-grid{grid-template-columns:1fr}
+  .device-stack{min-height:640px}
+  .ft-grid{grid-template-columns:1fr 1fr}
+}
+@media(max-width:820px){
+  .nav-links{display:none}
+  .menu-btn{display:grid;place-items:center}
+  .nav-menu-open .nav-links{display:flex;position:absolute;top:var(--nav-h);left:0;right:0;flex-direction:column;background:var(--surface);border-bottom:1px solid var(--line);padding:12px;gap:2px}
+  .brand span.txt{display:none}
+  .lang-seg button{padding:.4em .5em}
+  .stats{gap:18px}
+  .laptop{display:none}
+  .phone{transform:none}
+}
+@media(max-width:560px){
+  .controls .theme-btn{width:36px;height:36px}
+  .detail-panel{flex-direction:column}
+  .dp-media{width:100%;height:120px}
+  .ft-grid{grid-template-columns:1fr}
+  .band{padding:32px 22px}
+}
+@media(prefers-reduced-motion:reduce){
+  *{animation-duration:.001ms!important;animation-iteration-count:1!important;transition-duration:.001ms!important;scroll-behavior:auto!important}
+  .reveal{opacity:1;transform:none}.mask{clip-path:none}
+}
+</style>
+</head>
+<body>
+
+<div class="bg-layers" aria-hidden="true">
+  <svg class="contours" viewBox="0 0 1440 900" preserveAspectRatio="xMidYMid slice"><defs><pattern id="ctop" width="220" height="220" patternUnits="userSpaceOnUse"><path d="M0 110 Q55 60 110 110 T220 110 M0 160 Q55 110 110 160 T220 160 M0 60 Q55 10 110 60 T220 60" fill="none" stroke-width="1"/></pattern></defs><rect width="1440" height="900" fill="url(#ctop)" style="stroke:currentColor"/></svg>
+  <div class="grain"></div>
+</div>
+
+<!-- NAV -->
+<header class="nav" id="nav">
+  <div class="nav-inner">
+    <a class="brand" href="#top" aria-label="FarEastGo">
+      <svg class="brand-mark" viewBox="0 0 40 40" fill="none">
+        <circle cx="20" cy="20" r="18" fill="var(--ocean-deep)"/>
+        <path d="M6 24 Q14 18 20 22 T34 20" stroke="var(--sea-b)" stroke-width="2" fill="none"/>
+        <path d="M20 8 L26 20 L20 18 L14 20 Z" fill="var(--accent)"/>
+        <circle cx="20" cy="22" r="2.4" fill="#fff"/>
+      </svg>
+      <span class="txt">Far<b>East</b>Go</span>
+    </a>
+    <nav class="nav-links" id="navLinks">
+      <a href="#map" data-i18n="nav_map">Карта</a>
+      <a href="#routes" data-i18n="nav_routes">Маршруты</a>
+      <a href="#gallery" data-i18n="nav_gallery">Галерея</a>
+      <a href="#app" data-i18n="nav_app">Приложение</a>
+      <a href="#reviews" data-i18n="nav_reviews">Отзывы</a>
+    </nav>
+    <div class="controls">
+      <div class="lang-seg" role="group" aria-label="Language">
+        <button data-lang="ru" class="active">RU</button>
+        <button data-lang="zh">中</button>
+        <button data-lang="ja">日</button>
+      </div>
+      <button class="theme-btn" id="themeBtn" aria-label="Theme">
+        <svg id="themeIcon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></svg>
+      </button>
+      <button class="menu-btn" id="menuBtn" aria-label="Menu"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 7h16M4 12h16M4 17h16"/></svg></button>
+    </div>
+  </div>
+</header>
+
+<main id="top">
+
+<!-- HERO + MAP -->
+<section class="hero wrap">
+  <div class="hero-grid">
+    <div class="hero-copy">
+      <span class="kicker" data-i18n="hero_kicker">Дальневосточный путеводитель</span>
+      <h1 class="scramble" data-final="Дальний Восток на кончиках пальцев">Дальний Восток на кончиках пальцев</h1>
+      <p class="lede" data-i18n="hero_lede">Интерактивная карта Приморья, Сахалина и Курил — вулканы, бухты, острова и морские маршруты в одном приложении.</p>
+      <div class="cta-row">
+        <a class="btn btn-primary" href="#app"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 3v12m0 0l-4-4m4 4l4-4M5 21h14"/></svg><span data-i18n="hero_cta1">Скачать приложение</span></a>
+        <a class="btn btn-ghost" href="#map"><span data-i18n="hero_cta2">Открыть карту</span></a>
+      </div>
+      <ul class="stats">
+        <li><b data-count="3">3</b><span data-i18n="stat_regions">региона</span></li>
+        <li><b data-count="128">128</b><span data-i18n="stat_spots">точек интереса</span></li>
+        <li><b data-count="42">42</b><span data-i18n="stat_routes">маршрута</span></li>
+      </ul>
+      <a class="scroll-cue" href="#marquee"><span data-i18n="hero_scroll">Листайте вниз</span><i></i></a>
+    </div>
+
+    <!-- INTERACTIVE MAP CARD -->
+    <div class="map-card reveal" id="mapCard">
+      <div class="map-toolbar">
+        <div class="region-tabs" id="regionTabs">
+          <button data-region="all" class="active" data-i18n="tab_all">Все</button>
+          <button data-region="primorye" data-i18n="reg_primorye">Приморье</button>
+          <button data-region="sakhalin" data-i18n="reg_sakhalin">Сахалин</button>
+          <button data-region="kurils" data-i18n="reg_kurils">Курилы</button>
+        </div>
+        <div class="legend">
+          <span><i class="dot-key" style="background:#d6543a"></i><b data-i18n="leg_vulcan">вулканы</b></span>
+          <span><i class="dot-key" style="background:#e0651f"></i><b data-i18n="leg_gastro">гастро</b></span>
+          <span><i class="dot-key" style="background:#2c8a5a"></i><b data-i18n="leg_nature">природа</b></span>
+          <span><i class="dot-key" style="background:#0c6fae"></i><b data-i18n="leg_bay">бухты</b></span>
+        </div>
+      </div>
+
+      <div class="map-stage" id="mapStage">
+        <svg class="map-svg" id="mapSvg" viewBox="0 0 1000 640" role="img" aria-label="Карта Дальнего Востока">
+          <defs>
+            <radialGradient id="glow"><stop offset="0%" stop-color="var(--accent)" stop-opacity=".5"/><stop offset="100%" stop-color="var(--accent)" stop-opacity="0"/></radialGradient>
+            <linearGradient id="sweepGrad" x1="0" y1="0" x2="1" y2="0"><stop offset="0%" stop-color="var(--primary)" stop-opacity=".35"/><stop offset="100%" stop-color="var(--primary)" stop-opacity="0"/></linearGradient>
+          </defs>
+
+          <!-- graticule -->
+          <g opacity=".5">
+            <line class="grid-line" x1="0" y1="160" x2="1000" y2="160"/><line class="grid-line" x1="0" y1="320" x2="1000" y2="320"/><line class="grid-line" x1="0" y1="480" x2="1000" y2="480"/>
+            <line class="grid-line" x1="250" y1="0" x2="250" y2="640"/><line class="grid-line" x1="500" y1="0" x2="500" y2="640"/><line class="grid-line" x1="750" y1="0" x2="750" y2="640"/>
+          </g>
+
+          <!-- sea depth contours -->
+          <path class="sea-line" d="M120 300 Q260 240 380 300 T640 320"/>
+          <path class="sea-line" d="M160 380 Q320 340 460 380 T720 400"/>
+
+          <!-- Primorye mainland -->
+          <g data-group="primorye">
+            <path class="land-shape" d="M30 60 L30 600 L250 600 L270 540 L240 500 L260 460 L230 420 L250 380 L210 350 L235 320 L200 300 L225 270 L195 250 L215 220 L180 200 L200 170 L160 150 L180 120 L140 100 L160 70 Z"/>
+            <ellipse class="land-shape" cx="248" cy="522" rx="17" ry="9"/>       <!-- Russky -->
+            <path class="land-shape" d="M235 470 q18 -6 26 8 q-14 12 -30 4 z"/>   <!-- Popov -->
+            <path class="land-shape" d="M250 545 l30 -6 l-6 14 z"/>                <!-- Putyatin -->
+            <path class="land-shape" d="M255 585 q22 4 20 20 q-20 6 -30 -8 z"/>    <!-- Reineke -->
+            <path class="land-shape" d="M150 250 q30 -14 52 6 q-8 22 -34 20 q-24 -6 -18 -26 z"/> <!-- Khanka -->
+            <path class="land-shape" d="M120 300 q22 -8 34 8 q-10 18 -30 14 q-16 -6 -4 -22 z"/>  <!-- Razvali -->
+            <path class="land-shape" d="M95 350 q18 -6 28 8 q-8 16 -26 12 q-14 -6 -2 -20 z"/>     <!-- Buzhanok -->
+          </g>
+
+          <!-- Sakhalin island -->
+          <g data-group="sakhalin">
+            <path class="land-shape" d="M470 70 C500 100 520 160 520 230 C520 300 540 360 560 420 C580 470 600 520 590 560 C580 590 545 600 520 585 C500 570 505 520 490 470 C475 420 455 360 450 300 C445 230 445 150 470 70 Z"/>
+            <path class="land-shape" d="M470 590 q30 -12 50 6 q-20 20 -48 12 q-14 -8 -2 -18 z"/> <!-- Moneron-ish blob south -->
+          </g>
+
+          <!-- Kuril chain -->
+          <g data-group="kurils">
+            <path class="land-shape" d="M620 430 q26 -8 34 10 q-16 18 -38 10 q-8 -14 4 -20 z"/>   <!-- Iturup -->
+            <path class="land-shape" d="M665 392 q22 -6 30 8 q-14 16 -34 8 q-6 -12 4 -16 z"/>    <!-- Kunashir -->
+            <path class="land-shape" d="M705 350 q20 -6 26 8 q-12 14 -30 6 q-4 -10 4 -14 z"/>    <!-- Shikotan -->
+            <ellipse class="land-shape" cx="742" cy="318" rx="10" ry="7"/>                        <!-- Habomai -->
+            <ellipse class="land-shape" cx="772" cy="286" rx="8" ry="6"/>                         <!-- Simushir -->
+            <ellipse class="land-shape" cx="800" cy="250" rx="7" ry="5"/>                        <!-- Ketoi -->
+            <ellipse class="land-shape" cx="826" cy="214" rx="6" ry="5"/>                        <!-- Chirpoi -->
+            <ellipse class="land-shape" cx="850" cy="178" rx="6" ry="4"/>                        <!-- Urup -->
+            <ellipse class="land-shape" cx="872" cy="142" rx="5" ry="4"/>                        <!-- Ikonu -->
+            <ellipse class="land-shape" cx="892" cy="108" rx="5" ry="4"/>                        <!-- Paramushir -->
+            <ellipse class="land-shape" cx="908" cy="78" rx="4" ry="3"/>                          <!-- Atlasov -->
+          </g>
+
+          <!-- maritime routes -->
+          <g data-group="routes">
+            <path class="route-line" d="M240 500 Q300 520 360 470 Q420 420 470 380"/>              <!-- Vladivostok -> southern Sakhalin -->
+            <path class="route-line" d="M250 520 Q290 560 330 540 Q300 500 260 505"/>             <!-- islands loop -->
+            <path class="route-line" d="M520 585 Q580 560 630 440 Q700 380 760 300 Q830 200 905 80"/><!-- cruise to Kamchatka/Kurils -->
+          </g>
+
+          <!-- radar sweep around Vladivostok -->
+          <g class="radar-sweep" style="--cx:240px;--cy:500px">
+            <path d="M240 500 L240 380 A120 120 0 0 1 344 440 Z" fill="url(#sweepGrad)"/>
+          </g>
+          <circle cx="240" cy="500" r="6" fill="url(#glow)"/>
+
+          <!-- POI layer injected by JS -->
+          <g id="poiLayer"></g>
+
+          <!-- labels -->
+          <text class="map-label" x="120" y="120" font-size="15" data-i18n="lbl_habarovsk">Хабаровск →</text>
+          <text class="map-label" x="60" y="250" font-size="13" data-i18n="lbl_china">КНР</text>
+          <text class="map-label" x="70" y="470" font-size="13" data-i18n="lbl_dprk">КНДР</text>
+          <text class="map-label" x="330" y="620" font-size="13" data-i18n="lbl_japan">Япония ↘</text>
+          <text class="map-label" x="480" y="300" font-size="16" transform="rotate(-72 480 300)" data-i18n="lbl_sakhalin_isl">ОСТРОВ САХАЛИН</text>
+          <text class="map-label" x="640" y="470" font-size="12" transform="rotate(-42 640 470)" data-i18n="lbl_kurils_chain">КУРИЛЬСКАЯ ГРЯДА</text>
+          <text class="map-label" x="150" y="300" font-size="12" data-i18n="lbl_sea_of_japan">Японское море</text>
+          <text class="map-label" x="400" y="150" font-size="12" data-i18n="lbl_okhotsk">Охотское море</text>
+          <text class="map-label" x="180" y="540" font-size="11" data-i18n="lbl_amur_bay">Амурский зал.</text>
+          <text class="map-label" x="300" y="560" font-size="11" data-i18n="lbl_ussuri_bay">Уссурийский зал.</text>
+        </svg>
+
+        <!-- compass -->
+        <svg class="compass" viewBox="0 0 48 48" fill="none">
+          <circle cx="24" cy="24" r="21" stroke="var(--line)" stroke-width="1.5"/>
+          <polygon points="24,6 28,24 24,20 20,24" class="compass-n"/>
+          <polygon points="24,42 28,24 24,28 20,24" class="compass-s"/>
+          <text x="24" y="4" text-anchor="middle">N</text>
+        </svg>
+        <div class="scalebar"><i></i><span data-i18n="scale_km">≈ 100 км</span></div>
+
+        <div class="tip" id="mapTip"></div>
+
+        <!-- detail panel -->
+        <aside class="detail-panel" id="detailPanel" aria-live="polite">
+          <button class="dp-close" id="dpClose" aria-label="close">×</button>
+          <div class="dp-media"><img id="dpImg" alt=""></div>
+          <div class="dp-body">
+            <span class="tag" id="dpType"></span>
+            <h3 class="dp-name" id="dpName"></h3>
+            <p class="dp-region" id="dpRegion"></p>
+            <p class="dp-desc" id="dpDesc"></p>
+            <div class="dp-meta">
+              <span><b id="dpSeason"></b> <span data-i18n="meta_season">сезон</span></span>
+              <span><b id="dpTime"></b> <span data-i18n="meta_time">время</span></span>
+              <span><b id="dpDist"></b> <span data-i18n="meta_dist">от базы</span></span>
+            </div>
+          </div>
+        </aside>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- MARQUEE -->
+<div class="marquee" id="marquee">
+  <div class="mq-track" id="mqTrack"></div>
+</div>
+
+<!-- POPULAR ROUTES -->
+<section class="wrap" id="routes">
+  <div class="sec-head">
+    <div>
+      <span class="kicker" data-i18n="routes_kicker">Популярные маршруты</span>
+      <h2 class="sec-title mask" data-i18n="routes_title">Три региона — одна экспедиция</h2>
+    </div>
+    <p class="sec-sub" data-i18n="routes_sub">Выберите маршрут слева — справа соберётся его описание, остановки и стоимость.</p>
+  </div>
+  <div class="routes-layout">
+    <div class="route-list" id="routeList"></div>
+    <div class="route-preview" id="routePreview"></div>
+  </div>
+</section>
+
+<!-- GALLERY -->
+<section class="wrap" id="gallery">
+  <div class="sec-head">
+    <div>
+      <span class="kicker" data-i18n="gal_kicker">Живые виды</span>
+      <h2 class="sec-title mask" data-i18n="gal_title">Золотой рог, Триозерье и туман над Ханкой</h2>
+    </div>
+    <p class="sec-sub" data-i18n="gal_sub">Нажмите на кадр, чтобы рассмотреть во весь экран. Стрелки листают коллекцию.</p>
+  </div>
+  <div class="gallery" id="galleryGrid"></div>
+</section>
+
+<!-- LIGHTBOX -->
+<div class="lightbox" id="lightbox" role="dialog" aria-modal="true">
+  <button class="lb-close" id="lbClose" aria-label="close">×</button>
+  <button class="lb-nav lb-prev" id="lbPrev" aria-label="prev">‹</button>
+  <figure class="lb-figure">
+    <img id="lbImg" alt="">
+    <figcaption class="lb-cap"><h4 id="lbTitle"></h4><p id="lbSub"></p></figcaption>
+  </figure>
+  <button class="lb-nav lb-next" id="lbNext" aria-label="next">›</button>
+</div>
+
+<!-- APP SHOWCASE -->
+<section class="wrap" id="app">
+  <div class="appshow reveal">
+    <div class="as-grid">
+      <div class="as-copy">
+        <span class="kicker" data-i18n="app_kicker">Приложение и веб</span>
+        <h2 class="mask" data-i18n="app_title">Один интерфейс — от кармана до рабочего стола</h2>
+        <p class="sec-sub" data-i18n="app_lede">Телефон ведёт вас по тропе офлайн, а десктоп собирает сложный маршрут из десятков точек за пару кликов.</p>
+        <ul class="feat">
+          <li><span class="fi"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 21s-7-6.5-7-11a7 7 0 0 1 14 0c0 4.5-7 11-7 11z"/><circle cx="12" cy="10" r="2.5"/></svg></span><div><b data-i18n="feat1_t">Офлайн-карты</b><p data-i18n="feat1_d">Загрузите регион заранее — связь не нужна даже на островах.</p></div></li>
+          <li><span class="fi"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 12h4l3 8 4-16 3 8h4"/></svg></span><div><b data-i18n="feat2_t">Морские маршруты</b><p data-i18n="feat2_d">Расписания паромов и яхт-круизов по Приморью и Курилам.</p></div></li>
+          <li><span class="fi"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 3v18M5 8l7-5 7 5M5 8v8l7 5 7-5V8"/></svg></span><div><b data-i18n="feat3_t">Гастро-гид</b><p data-i18n="feat3_d">Краб, устрицы и дальневосточная кухня рядом с вами.</p></div></li>
+          <li><span class="fi"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 3"/></svg></span><div><b data-i18n="feat4_t">Билеты и бронь</b><p data-i18n="feat4_d">Экскурсии, трансферы и проживание в одном окне.</p></div></li>
+        </ul>
+        <div class="store">
+          <a href="#"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M16.5 3c.1 1-.3 2-1 2.7-.7.8-1.7 1.3-2.7 1.2-.1-1 .4-2 1-2.7.7-.8 1.8-1.3 2.7-1.2zM20 17.5c-.5 1.2-.8 1.7-1.5 2.7-1 1.4-2.3 3-4 3-1.5 0-1.9-1-3.6-1s-2.2 1-3.6 1c-1.7 0-3-1.6-4-3C1.3 16.5.8 11 3.2 8.3 4.3 7 5.9 6.2 7.4 6.2c1.6 0 2.6 1 3.9 1 1.3 0 2-1 3.9-1 1.3 0 2.7.7 3.7 1.9-3.2 1.8-2.7 6.3.1 7.5z"/></svg><span><small data-i18n="dl_ios">Загрузить в</small><strong>App Store</strong></span></a>
+          <a href="#"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M3.6 2.3c-.3.3-.5.7-.5 1.3v16.8c0 .6.2 1 .5 1.3l.1.1L13 12.1v-.2L3.7 2.2zM16.8 15.4L13.3 12l3.5-3.4 4 2.3c1.1.7 1.1 1.8 0 2.4zM13.3 12L3.6 21.8c.4.4 1 .4 1.7.1l9.5-5.4zM14.8 11l9.5-5.4c.7-.4 1.3-.3 1.7.1L13.3 12z"/></svg><span><small data-i18n="dl_android">Доступно в</small><strong>Google Play</strong></span></a>
+        </div>
+      </div>
+
+      <div class="device-stack">
+        <!-- laptop mock -->
+        <div class="laptop">
+          <div class="lp-frame">
+            <div class="lp-screen">
+              <div class="lp-bar"><i></i><i></i><i></i><span style="margin-left:8px">fareastgo.ru/dashboard</span></div>
+              <div class="lp-app">
+                <div class="lp-side">
+                  <b data-i18n="dash_plan">Планировщик</b>
+                  <span class="on" data-i18n="dash_route">Мой маршрут</span>
+                  <span data-i18n="dash_saved">Избранное</span>
+                  <span data-i18n="dash_book">Брони</span>
+                  <span data-i18n="dash_chat">Чат с гидом</span>
+                </div>
+                <div class="lp-main">
+                  <div class="lp-hero"><img src="https://picsum.photos/seed/vladivostok-bridge-night/600/300" alt=""></div>
+                  <div class="lp-grid">
+                    <div class="lp-cell"><div class="lc-i"><img src="https://picsum.photos/seed/kuril-volcano-fume/200/120" alt=""></div><p><b data-i18n="cell_volc">Вулкан Эбеко</b>Курилы</p></div>
+                    <div class="lp-cell"><div class="lc-i"><img src="https://picsum.photos/seed/sakhalin-crab-market/200/120" alt=""></div><p><b data-i18n="cell_crab">Крабовый тур</b>Сахалин</p></div>
+                    <div class="lp-cell"><div class="lc-i"><img src="https://picsum.photos/seed/russky-island-coast/200/120" alt=""></div><p><b data-i18n="cell_russky">Остров Русский</b>Приморье</p></div>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+          <div class="lp-base"></div>
+        </div>
+
+        <!-- phone mock -->
+        <div class="phone">
+          <div class="ph-notch"></div>
+          <div class="phone-screen">
+            <div class="ph-status"><span>9:41</span><span>FarEastGo ▸ Приморье</span></div>
+            <div class="ph-hero"><img src="https://picsum.photos/seed/golden-horn-vladivostok-dusk/500/300" alt=""><div class="ph-search"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="7"/><path d="M21 21l-4-4"/></svg><span data-i18n="ph_search">Поиск мест, бухт, гастр…</span></div></div>
+            <div class="ph-map">
+              <svg class="ph-route" viewBox="0 0 240 200" fill="none">
+                <path d="M30 160 Q90 120 120 130 T210 60" stroke="var(--route)" stroke-width="3" stroke-dasharray="2 8" stroke-linecap="round"/>
+                <circle cx="30" cy="160" r="6" fill="var(--primary)"/><circle cx="210" cy="60" r="6" fill="var(--accent)"/>
+                <circle cx="120" cy="130" r="5" fill="#2c8a5a"/>
+              </svg>
+            </div>
+            <div class="ph-sheet">
+              <div class="ph-grip"></div>
+              <div class="ph-card-mini">
+                <div class="pmi"><img src="https://picsum.photos/seed/three-oceans-triozeroje/120/120" alt=""></div>
+                <div><b style="font-family:'Unbounded';font-size:.82rem" data-i18n="ph_spot">Трёхморье · Три озера</b><br><span style="font-size:.68rem;color:var(--muted)" data-i18n="ph_meta">12 мин пешком · Тихий океан</span></div>
+              </div>
+            </div>
+            <div class="ph-tabbar">
+              <div class="on"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 21s-7-6.5-7-11a7 7 0 0 1 14 0c0 4.5-7 11-7 11z"/></svg><span data-i18n="tb_map">Карта</span></div>
+              <div><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 6h16M4 12h16M4 18h10"/></svg><span data-i18n="tb_routes">Маршруты</span></div>
+              <div><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 3v18M5 8l7-5 7 5"/></svg><span data-i18n="tb_food">Еда</span></div>
+              <div><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="8" r="4"/><path d="M4 21c0-4 4-6 8-6s8 2 8 6"/></svg><span data-i18n="tb_profile">Профиль</span></div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- TESTIMONIALS -->
+<section class="wrap" id="reviews">
+  <div class="sec-head">
+    <div>
+      <span class="kicker" data-i18n="rev_kicker">Отзывы путешественников</span>
+      <h2 class="sec-title mask" data-i18n="rev_title">Что говорят те, кто уже был</h2>
+    </div>
+  </div>
+  <div class="cards-scatter" id="reviewCards"></div>
+</section>
+
+<!-- CTA BAND -->
+<section class="wrap">
+  <div class="band reveal">
+    <span class="kicker" style="color:var(--accent)" data-i18n="cta_kicker">Начните сегодня</span>
+    <h2 data-i18n="cta_title">Ваш первый день на острове начинается здесь</h2>
+    <p data-i18n="cta_lede">Оставьте e-mail — пришлём ссылку на скачивание и стартовый набор офлайн-карт Приморья бесплатно.</p>
+    <form class="download-form" onsubmit="return false">
+      <input type="email" placeholder="you@example.com" aria-label="Email">
+      <button class="btn btn-accent" type="submit"><span data-i18n="cta_btn">Получить карты</span></button>
+    </form>
+  </div>
+</section>
+
+</main>
+
+<!-- FOOTER -->
+<footer class="footer">
+  <div class="wrap ft-grid">
+    <div class="ft-brand">
+      <a class="brand" href="#top"><svg class="brand-mark" viewBox="0 0 40 40" fill="none"><circle cx="20" cy="20" r="18" fill="var(--ocean-deep)"/><path d="M6 24 Q14 18 20 22 T34 20" stroke="var(--sea-b)" stroke-width="2" fill="none"/><path d="M20 8 L26 20 L20 18 L14 20 Z" fill="var(--accent)"/><circle cx="20" cy="22" r="2.4" fill="#fff"/></svg><span>Far<b>East</b>Go</span></a>
+      <p data-i18n="ft_about">Путеводитель по Дальнему Востоку России: Приморье, Сахалин и Курильские острова. Карта, маршруты и гастрономия в одном приложении.</p>
+      <div class="socials">
+        <a href="#" aria-label="Telegram"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M21.9 4.3 18.7 20c-.2 1-.9 1.3-1.8.8l-4.9-3.6-2.4 2.3c-.3.3-.5.5-1 .5l.3-4.9 9-8.1c.4-.3-.1-.5-.6-.2L6.1 13.4l-4.7-1.5c-1-.3-1-1 .2-1.5l18.4-7.1c.9-.3 1.6.2 1.3 1.5z"/></svg></a>
+        <a href="#" aria-label="VK"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M12.8 16.3c-5.3 0-8.6-3.7-8.7-9.8h2.7c.1 4.5 2.1 6.4 3.6 6.8V6.5h2.5v3.9c1.5-.2 3-1.9 3.6-3.9h2.5c-.4 2.4-2 4.1-3.1 4.8 1.1.6 2.9 2.1 3.6 4.9h-2.8c-.5-1.7-1.8-3-3.8-3.2v3.2z"/></svg></a>
+        <a href="#" aria-label="YouTube"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M23 12s0-3.5-.4-5.2c-.3-.9-1-1.6-1.9-1.9C18.9 4.5 12 4.5 12 4.5s-6.9 0-8.7.4c-.9.3-1.6 1-1.9 1.9C1 8.5 1 12 1 12s0 3.5.4 5.2c.3.9 1 1.6 1.9 1.9 1.8.4 8.7.4 8.7.4s6.9 0 8.7-.4c.9-.3 1.6-1 1.9-1.9.4-1.7.4-5.2.4-5.2zM10 15.5v-7l6 3.5z"/></svg></a>
+      </div>
+    </div>
+    <div class="ft-col"><h4 data-i18n="ft_dest">Направления</h4><a href="#map" data-i18n="reg_primorye">Приморье</a><a href="#map" data-i18n="reg_sakhalin">Сахалин</a><a href="#map" data-i18n="reg_kurils">Курилы</a><a href="#gallery" data-i18n="ft_vv">Владивосток</a></div>
+    <div class="ft-col"><h4 data-i18n="ft_explore">Разделы</h4><a href="#routes" data-i18n="nav_routes">Маршруты</a><a href="#app" data-i18n="nav_app">Приложение</a><a href="#reviews" data-i18n="nav_reviews">Отзывы</a><a href="#" data-i18n="ft_guides">Гиды</a></div>
+    <div class="ft-col"><h4 data-i18n="ft_company">Компания</h4><a href="#" data-i18n="ft_about_link">О нас</a><a href="#" data-i18n="ft_contacts">Контакты</a><a href="#" data-i18n="ft_privacy">Конфиденциальность</a><a href="#" data-i18n="ft_terms">Условия</a></div>
+  </div>
+  <div class="wrap ft-bottom">
+    <span>© 2026 FarEastGo · <span data-i18n="ft_made">Сделано на берегу Японского моря</span></span>
+    <span data-i18n="ft_lang_note">Русский · 中文 · 日本語</span>
+  </div>
+</footer>
+
+<script>
+/* ================= DATA ================= */
+const CAT_COLOR={city:'#e0651f',bay:'#0c6fae',isle:'#5a7896',nature:'#2c8a5a',gastro:'#e0651f',vulcan:'#d6543a'};
+const REGIONS=[['Primorye','reg_primorye'],['Sakhalin','reg_sakhalin'],['Kurils','reg_kurils']];
+
+const SPOTS=[
+ {id:'vv-center',cat:'city',region:0,x:240,y:500,img:'vladivostok-city-core'},
+ {id:'golden-horn',cat:'bay',region:0,x:258,y:488,img:'golden-horn-bay'},
+ {id:'russky',cat:'isle',region:0,x:248,y:522,img:'russky-island-fortress'},
+ {id:'popov',cat:'isle',region:0,x:250,y:478,img:'popov-island-diving'},
+ {id:'putyatin',cat:'isle',region:0,x:262,y:548,img:'putyatin-island-cliffs'},
+ {id:'reineke',cat:'isle',region:0,x:262,y:592,img:'reineke-island-whales'},
+ {id:'triozeroje',cat:'nature',region:0,x:232,y:512,img:'three-oceans-triozeroje'},
+ {id:'khanka',cat:'nature',region:0,x:172,y:278,img:'lake-khanka-fog'},
+ {id:'razvali',cat:'nature',region:0,x:132,y:312,img:'razvali-lake-wetlands'},
+ {id:'buzhanok',cat:'nature',region:0,x:108,y:358,img:'buzhanok-lake-forest'},
+ {id:'tigers',cat:'nature',region:0,x:205,y:200,img:'land-of-leopard-tiger'},
+ {id:'krab-market',cat:'gastro',region:0,x:232,y:498,img:'vladivostok-crab-market'},
+ {id:'oyster-bay',cat:'gastro',region:0,x:246,y:540,img:'eastern-oysters-farm'},
+ // Sakhalin
+ {id:'yuzhno',cat:'city',region:1,x:545,y:558,img:'yuzhno-sakhalinsk'},
+ {id:'aniva',cat:'nature',region:1,x:560,y:520,img:'cape-aniva-rocks'},
+ {id:'tony-loki',cat:'nature',region:1,x:535,y:548,img:'tony-loki-peninsula'},
+ {id:'nevelsk',cat:'nature',region:1,x:525,y:505,img:'nevelsk-strait'},
+ {id:'poronais',cat:'nature',region:1,x:505,y:130,img:'poronaysk-waterfalls'},
+ {id:'makushi',cat:'nature',region:1,x:495,y:235,img:'mount-makushi-summit'},
+ {id:'aleksandrovsk',cat:'nature',region:1,x:520,y:420,img:'alexandrovsk-sakhalinsky'},
+ {id:'korstakov',cat:'nature',region:1,x:560,y:470,img:'korstakov-skies'},
+ {id:'salmon',cat:'gastro',region:1,x:540,y:540,img:'sakhalin-red-salmon'},
+ {id:'crab-sak',cat:'gastro',region:1,x:528,y:560,img:'sakhalin-king-crab'},
+ {id:'beluga',cat:'nature',region:1,x:470,y:430,img:'amur-beluga-whale'},
+ // Kurils
+ {id:'iturup',cat:'vulcan',region:2,x:632,y:442,img:'iturup-yatyr-volcano'},
+ {id:'kunashir',cat:'vulcan',region:2,x:678,y:400,img:'kunashir-menchoy-volcano'},
+ {id:'shikotan',cat:'nature',region:2,x:712,y:352,img:'shikotan-island'},
+ {id:'habomai',cat:'nature',region:2,x:742,y:318,img:'habomai-island'},
+ {id:'simushir',cat:'vulcan',region:2,x:772,y:286,img:'simushir-volcano'},
+ {id:'ketoi',cat:'vulcan',region:2,x:800,y:250,img:'ketoi-island'},
+ {id:'chirpoi',cat:'vulcan',region:2,x:826,y:214,img:'chirpoi-island'},
+ {id:'urup',cat:'vulcan',region:2,x:850,y:178,img:'urup-island'},
+ {id:'ikonu',cat:'vulcan',region:2,x:872,y:142,img:'ikonu-island'},
+ {id:'paramushir',cat:'vulcan',region:2,x:892,y:108,img:'paramushir-ebeko-volcano'},
+ {id:'atlasov',cat:'vulcan',region:2,x:908,y:78,img:'atlasov-island'},
+];
+
+const ROUTES=[
+ {id:'r1',regions:[0],stops:['vv-center','golden-horn','russky','triozeroje','popov'],days:3,dist:'180 км',price:'от 32 000 ₽',season:{ru:'Июнь–Октябрь',zh:'六月至十月',ja:'6月〜10月'},time:{ru:'3 дня',zh:'3天',ja:'3日間'},img:'vladivostok-golden-horn-panorama',color:'#0c6fae',icon:'anchor'},
+ {id:'r2',regions:[0,1],stops:['vv-center','russky','yuzhno','aniva','salmon'],days:5,dist:'640 км',price:'от 68 000 ₽',season:{ru:'Май–Сентябрь',zh:'五月至九月',ja:'5月〜9月'},time:{ru:'5 дней',zh:'5天',ja:'5日間'},img:'sakhalin-primecoast-maritime',color:'#2c8a5a',icon:'ship'},
+ {id:'r3',regions:[2],stops:['kunashir','iturup','paramushir','simushir'],days:7,dist:'920 км',price:'от 145 000 ₽',season:{ru:'Июль–Сентябрь',zh:'七月至九月',ja:'7月〜9月'},time:{ru:'7 дней',zh:'7天',ja:'7日間'},img:'kuril-volcano-expedition',color:'#d6543a',icon:'volcano'},
+ {id:'r4',regions:[0,1,2],stops:['vv-center','yuzhno','kunashir','aturup','paramushir'],days:12,dist:'1 800 км',price:'от 240 000 ₽',season:{ru:'Июнь–Октябрь',zh:'六月至十月',ja:'6月〜10月'},time:{ru:'12 дней',zh:'12天',ja:'12日間'},img:'far-east-grand-expedition',color:'#e0651f',icon:'compass'},
+ {id:'r5',regions:[0],stops:['kk-museum','russky','popov'],days:1,dist:'40 км',price:'от 8 500 ₽',season:{ru:'Круглый год',zh:'全年',ja:'通年'},time:{ru:'1 день',zh:'1天',ja:'1日'},img:'vladivostok-one-day-citywalk',color:'#5a7896',icon:'pin'},
+ {id:'r6',regions:[1],stops:['yuzhno','salmon','crab-sak','aniva'],days:3,dist:'210 км',price:'от 41 000 ₽',season:{ru:'Август–Октябрь',zh:'八月至十月',ja:'8月〜10月'},time:{ru:'3 дня',zh:'3天',ja:'3日間'},img:'sakhalin-gastronomy-crab',color:'#e0651f',icon:'fork'},
+];
+
+const GAL=[
+ {src:'golden-horn-vladivostok-dusk',t:{ru:'Золотой Рог',zh:'金角湾',ja:'ゴールデンホーン'},s:{ru:'Владивосток · мосты и флот',zh:'符拉迪沃斯托克 · 桥梁与舰队',ja:'ウラジオストク · 橋と艦隊'}},
+ {src:'three-oceans-triozeroje-cliff',t:{ru:'Трёхморье',zh:'三海岬',ja:'トリオゾーリェ'},s:{ru:'Три озёра · мыс Дежнёва',zh:'特里奥泽尔耶 · 杰日尼奥夫角',ja:'三つの湖・デジニョフ岬'}},
+ {src:'lake-khanka-fog-dawn',t:{ru:'Озеро Ханка',zh:'哈卡湖',ja:'ハンカ湖'},s:{ru:'Крупнейшее озеро Приморья',zh:'滨海区最大的湖泊',ja:'沿海地方最大の湖'}},
+ {src:'russky-island-fortress-sea',t:{ru:'Остров Русский',zh:'俄罗斯岛',ja:'ルスキー島'},s:{ru:'Фортификации и дикие пляжи',zh:'要塞与野生海滩',ja:'要塞と自然の浜'}},
+ {src:'vladivostok-three-border-point',t:{ru:'Три границы',zh:'三国交界',ja:'三国境'},s:{ru:'Россия · Китай · Корея',zh:'ロシア·中国·韓国',ja:'露·中·韓'}},
+ {src:'kunashir-menchoy-volcano-smoke',t:{ru:'Вулкан Менделеева',zh:'门捷列夫火山',ja:'メンデレーエフ山'},s:{ru:'Курилы · дым над кальдерой',zh:'千岛群岛 · 火口上空的烟',ja:'クリル列島・カルデラの煙'}},
+ {src:'sakhalin-red-salmon-run',t:{ru:'Путина лосося',zh:'鲑鱼洄游',ja:'サケの遡上'},s:{ru:'Сахалин · реки в августе',zh:'萨哈林 · 八月的河流',ja:'サハリン・8月の川'}},
+ {src:'iturupe-yatyr-volcano-peak',t:{ru:'Вулкан Ятыр',zh:'ヤティ르火山',ja:'ヤティル山'},s:{ru:'Итуруп · высшая точка Курил',zh:'択捉岛 · 千岛最高峰',ja:'択捉島・クリル最高峰'}},
+ {src:'vladivostok-emu-park-autumn',t:{ru:'Парк «Мини-Ферма»',zh:'迷你农场公园',ja:'ミニファーム公園'},s:{ru:'Владивосток · эму и альпаки',zh:'符市 · エミューとアルパカ',ja:'ウラジ・エミューとアルパカ'}},
+];
+
+const REVIEWS=[
+ {name:{ru:'Анна К.',zh:'安娜 K.',ja:'アンナ K.'},role:{ru:'Фотограф, Москва',zh:'摄影师，莫斯科',ja:'写真家、モスクワ'},av:'anna-portrait',stars:5,text:{ru:'Офлайн-карты выручили на Русском острове — ловила рассвет без единого барьера связи.',zh:'离线地图在俄罗斯岛救了我——没有信号也能追到日出。',ja:'オフラインマップがルーシキー島で助かった。電波ゼロでも日の出を撮れた。'}},
+ {name:{ru:'Ли Вэй',zh:'李伟',ja:'リー・ウェイ'},role:{ru:'Travel blogger, Шанхай',zh:'旅行博主，上海',ja:'旅ブロガー、上海'},av:'liwei-portrait',stars:5,text:{ru:'Собрала недельную экспедицию по Курилам прямо на ноутбуке — брони, паромы, вулканы в одном окне.',zh:'我在笔记本上一周就排好了千岛群岛的行程——预订、渡轮、火山都在一个界面里。',ja:'ノートPCで千島の一周ツアーを一気に組めた。予約もフェリーも火山も全部ひとつ。'}},
+ {name:{ru:'Kenji Sato',zh:'佐藤健司',ja:'佐藤健司'},role:{ru:'Food critic, Осака',zh:'美食评论家，大阪',ja:'食レポーター、大阪'},av:'kenji-portrait',stars:4,text:{ru:'Гастро-гид привёл к лучшим крабам в Южно-Сахалинске. Устрицы на острове Попова — отдельный вид искусства.',zh:'美食指南带我找到了南萨哈林斯克最好的帝王蟹。波波夫岛的牡蛎是另一种艺术。',ja:'グルメガイドのおかげでユジノサハリンスクの最高のズワイガニに会えた。ポポーフ島の牡蠣は芸術だった。'}}
+];
+
+/* ================= I18N DICTIONARY ================= */
+const DICT={
+ ru:{
+  nav_map:'Карта',nav_routes:'Маршруты',nav_gallery:'Галерея',nav_app:'Приложение',nav_reviews:'Отзывы',
+  hero_kicker:'Дальневосточный путеводитель',hero_lede:'Интерактивная карта Приморья, Сахалина и Курил — вулканы, бухты, острова и морские маршруты в одном приложении.',
+  hero_cta1:'Скачать приложение',hero_cta2:'Открыть карту',hero_scroll:'Листайте вниз',
+  stat_regions:'региона',stat_spots:'точек интереса',stat_routes:'маршрута',
+  tab_all:'Все',reg_primorye:'Приморье',reg_sakhalin:'Сахалин',reg_kurils:'Курилы',
+  leg_vulcan:'вулканы',leg_gastro:'гастро',leg_nature:'природа',leg_bay:'бухты',
+  lbl_habarovsk:'Хабаровск →',lbl_china:'КНР',lbl_dprk:'КНДР',lbl_japan:'Япония ↘',lbl_sakhalin_isl:'ОСТРОВ САХАЛИН',lbl_kurils_chain:'КУРИЛЬСКАЯ ГРЯДА',lbl_sea_of_japan:'Японское море',lbl_okhotsk:'Охотское море',lbl_amur_bay:'Амурский зал.',lbl_ussuri_bay:'Уссурийский зал.',
+  scale_km:'≈ 100 км',meta_season:'сезон',meta_time:'время',meta_dist:'от базы',
+  routes_kicker:'Популярные маршруты',routes_title:'Три региона — одна экспедиция',routes_sub:'Выберите маршрут слева — справа соберётся его описание, остановки и стоимость.',
+  gal_kicker:'Живые виды',gal_title:'Золотой рог, Триозерье и туман над Ханкой',gal_sub:'Нажмите на кадр, чтобы рассмотреть во весь экран. Стрелки листают коллекцию.',
+  app_kicker:'Приложение и веб',app_title:'Один интерфейс — от кармана до рабочего стола',app_lede:'Телефон ведёт вас по тропе офлайн, а десктоп собирает сложный маршрут из десятков точек за пару кликов.',
+  feat1_t:'Офлайн-карты',feat1_d:'Загрузите регион заранее — связь не нужна даже на островах.',feat2_t:'Морские маршруты',feat2_d:'Расписания паромов и яхт-круизов по Приморью и Курилам.',feat3_t:'Гастро-гид',feat3_d:'Краб, устрицы и дальневосточная кухня рядом с вами.',feat4_t:'Билеты и бронь',feat4_d:'Экскурсии, трансферы и проживание в одном окне.',
+  dl_ios:'Загрузить в',dl_android:'Доступно в',dash_plan:'Планировщик',dash_route:'Мой маршрут',dash_saved:'Избранное',dash_book:'Брони',dash_chat:'Чат с гидом',cell_volc:'Вулкан Эбеко',cell_crab:'Крабовый тур',cell_russky:'Остров Русский',ph_search:'Поиск мест, бухт, гастр…',ph_spot:'Трёхморье · Три озера',ph_meta:'12 мин пешком · Тихий океан',tb_map:'Карта',tb_routes:'Маршруты',tb_food:'Еда',tb_profile:'Профиль',
+  rev_kicker:'Отзывы путешественников',rev_title:'Что говорят те, кто уже был',
+  cta_kicker:'Начните сегодня',cta_title:'Ваш первый день на острове начинается здесь',cta_lede:'Оставьте e-mail — пришлём ссылку на скачивание и стартовый набор офлайн-карт Приморья бесплатно.',cta_btn:'Получить карты',
+  ft_about:'Путеводитель по Дальнему Востоку России: Приморье, Сахалин и Курильские острова. Карта, маршруты и гастрономия в одном приложении.',ft_dest:'Направления',ft_vv:'Владивосток',ft_explore:'Разделы',ft_guides:'Гиды',ft_company:'Компания',ft_about_link:'О нас',ft_contacts:'Контакты',ft_privacy:'Конфиденциальность',ft_terms:'Условия',ft_made:'Сделано на берегу Японского моря',ft_lang_note:'Русский · 中文 · 日本語',
+  cat_city:'город',cat_bay:'бухта',cat_isle:'остров',cat_nature:'природа',cat_gastro:'гастро',cat_vulcan:'вулкан',
+  meta_days:'дней',meta_from:'от',view_more:'Подробнее',book:'Забронировать',
+  spots_count:'точек',spots_in:'в регионе',explore_region:'Смотреть точки',
+  day_word:'День'
+ },
+ zh:{
+  nav_map:'地图',nav_routes:'路线',nav_gallery:'画廊',nav_app:'应用',nav_reviews:'评价',
+  hero_kicker:'远东旅行向导',hero_lede:'滨海边疆区、库页岛和千岛群岛的互动地图——火山、海湾、岛屿与海上航线尽在一个应用中。',
+  hero_cta1:'下载应用',hero_cta2:'打开地图',hero_scroll:'向下滚动',
+  stat_regions:'个区域',stat_spots:'个兴趣点',stat_routes:'条路线',
+  tab_all:'全部',reg_primorye:'滨海边疆区',reg_sakhalin:'库页岛',reg_kurils:'千岛群岛',
+  leg_vulcan:'火山',leg_gastro:'美食',leg_nature:'自然',leg_bay:'海湾',
+  lbl_habarovsk:'哈巴罗夫斯克 →',lbl_china:'中国',lbl_dprk:'朝鲜',lbl_japan:'日本 ↘',lbl_sakhalin_isl:'库页岛',lbl_kurils_chain:'千岛群岛',lbl_sea_of_japan:'日本海',lbl_okhotsk:'鄂霍次克海',lbl_amur_bay:'阿穆尔湾',lbl_ussuri_bay:'乌苏里湾',
+  scale_km:'≈ 100 公里',meta_season:'季节',meta_time:'时长',meta_dist:'距基地',
+  routes_kicker:'热门路线',routes_title:'三大区域 · 一次远征',routes_sub:'选择左侧路线——右侧将显示描述、站点与价格。',
+  gal_kicker:'实景风光',gal_title:'金角湾、特里奥泽尔耶与哈卡湖上的雾',gal_sub:'点击照片全屏查看，箭头可翻页浏览。',
+  app_kicker:'应用与网页',app_title:'一套界面——从口袋到桌面',app_lede:'手机带您离线徒步，桌面端几分钟就能拼出含数十个点的复杂行程。',
+  feat1_t:'离线地图',feat1_d:'提前下载区域——即使在岛上也不需网络。',feat2_t:'海上航线',feat2_d:'滨海与千岛地区的渡轮及游艇巡航时刻表。',feat3_t:'美食指南',feat3_d:'帝王蟹、生蚝与远东美味就在身边。',feat4_t:'票务与预订',feat4_d:'游览、接送与住宿一窗搞定。',
+  dl_ios:'下载于',dl_android:'可在',dash_plan:'规划器',dash_route:'我的行程',dash_saved:'收藏',dash_book:'预订',dash_chat:'与向导聊天',cell_volc:'埃贝科火山',cell_crab:'帝王蟹之旅',cell_russky:'俄罗斯岛',ph_search:'搜索地点、海湾、美食…',ph_spot:'三海岬 · 三个湖',ph_meta:'步行12分钟 · 太平洋',tb_map:'地图',tb_routes:'路线',tb_food:'美食',tb_profile:'个人',
+  rev_kicker:'旅行者评价',rev_title:'去过的人怎么说',
+  cta_kicker:'今天开始',cta_title:'您在岛上的第一天从这里启程',cta_lede:'留下邮箱——我们将发送下载链接并免费赠送滨海地区的首套离线地图。',cta_btn:'获取地图',
+  ft_about:'俄罗斯远东旅行向导：滨海边疆区、库页岛与千岛群岛。地图、路线与美食尽在一处。',ft_dest:'目的地',ft_vv:'海参崴',ft_explore:'板块',ft_guides:'向导',ft_company:'公司',ft_about_link:'关于我们',ft_contacts:'联系',ft_privacy:'隐私政策',ft_terms:'条款',ft_made:'在日本海之滨制作',ft_lang_note:'Русский · 中文 · 日本語',
+  cat_city:'城市',cat_bay:'海湾',cat_isle:'岛屿',cat_nature:'自然',cat_gastro:'美食',cat_vulcan:'火山',
+  meta_days:'天',meta_from:'起价',view_more:'查看详情',book:'预订',
+  spots_count:'个点',spots_in:'区域内',explore_region:'查看景点',day_word:'第'
+ },
+ ja:{
+  nav_map:'地図',nav_routes:'ルート',nav_gallery:'ギャラリー',nav_app:'アプリ',nav_reviews:'レビュー',
+  hero_kicker:'極東トラベルガイド',hero_lede:'沿海州・サハリン・クリル諸島のインタラクティブ地図——火山、入江、島々、そして航路をひとつのアプリに。',
+  hero_cta1:'アプリを入手',hero_cta2:'地図を開く',hero_scroll:'下にスクロール',
+  stat_regions:'地域',stat_spots:'スポット',stat_routes:'ルート',
+  tab_all:'すべて',reg_primorye:'沿海州',reg_sakhalin:'サハリン',reg_kurils:'クリル諸島',
+  leg_vulcan:'火山',leg_gastro:'グルメ',leg_nature:'自然',leg_bay:'入江',
+  lbl_habarovsk:'ハバロフスク →',lbl_china:'中国',lbl_dprk:'北朝鮮',lbl_japan:'日本 ↘',lbl_sakhalin_isl:'サハリン島',lbl_kurils_chain:'クリル列島',lbl_sea_of_japan:'日本海',lbl_okhotsk:'オホーツク海',lbl_amur_bay:'アムール湾',lbl_ussuri_bay:'ウスリー湾',
+  scale_km:'≈ 100 km',meta_season:'季節',meta_time:'所要',meta_dist:'拠点から',
+  routes_kicker:'人気ルート',routes_title:'三つの地域 · 一つの遠征',routes_sub:'左でルートを選ぶと、右に説明・立ち寄り先・料金が並びます。',
+  gal_kicker:'実景ビュー',gal_title:'黄金の角、トリオゾーリェ、ハンカ湖の霧',gal_sub:'写真をタップして全画面表示。矢印でコレクションをめくれます。',
+  app_kicker:'アプリ＆ウェブ',app_title:'ポケットからデスクトップまで同じUI',app_lede:'スマホはオフラインでトレイルへ導き、PCなら数十の点を数クリックで組み上げられます。',
+  feat1_t:'オフライン地図',feat1_d:'事前に地域をダウンロード——島でも通信不要。',feat2_t:'海上ルート',feat2_d:'沿海州とクリルのフェリー／クルーズ時刻表。',feat3_t:'グルメガイド',feat3_d:'タラバガニ、牡蠣、極東の味覚が身近に。',feat4_t:'チケット＆予約',feat4_d:'観光・送迎・宿泊を一窓で完結。',
+  dl_ios:'ダウンロード',dl_android:'対応ストア',dash_plan:'プランナー',dash_route:'マイ旅程',dash_saved:'お気に入り',dash_book:'予約',dash_chat:'ガイドとチャット',cell_volc:'エベコ火山',cell_crab:'蟹ツアー',cell_russky:'ルスキー島',ph_search:'場所・入江・グルメ検索…',ph_spot:'トリオゾーリェ・三つの湖',ph_meta:'徒歩12分・太平洋',tb_map:'地図',tb_routes:'ルート',tb_food:'グルメ',tb_profile:'プロフィール',
+  rev_kicker:'旅行者の声',rev_title:'実際に行った人の感想',
+  cta_kicker:'今日から始めよう',cta_title:'あなたの島での一日目はここから',cta_lede:'メールを残してください——ダウンロードリンクと沿海州の初期オフライン地図セットを無料で届けます。',cta_btn:'地図を受け取る',
+  ft_about:'ロシア極東のトラベルガイド：沿海州・サハリン・クリル諸島。地図・ルート・グルメをひとつに。',ft_dest:'行き先',ft_vv:'ウラジオストク',ft_explore:'セクション',ft_guides:'ガイド',ft_company:'会社',ft_about_link:'私たちについて',ft_contacts:'お問い合わせ',ft_privacy:'プライバシー',ft_terms:'利用規約',ft_made:'日本海のほとりで制作',ft_lang_note:'Русский · 中文 · 日本語',
+  cat_city:'都市',cat_bay:'入江',cat_isle:'島',cat_nature:'自然',cat_gastro:'グルメ',cat_vulcan:'火山',
+  meta_days:'日間',meta_from:'料金',view_more:'詳しく見る',book:'予約する',
+  spots_count:'件のスポット',spots_in:'地域内',explore_region:'スポットを見る',day_word:''
+ }
+};
+
+/* spot descriptions per language */
+const DESC={
+ 'vv-center':{ru:'Сердце города на сопках, среди фуникулёров, корейских кварталов и видовых площадок.',zh:'坐落于山丘间的城市中心，缆车、韩人街与观景台环绕。',ja:'丘の上にある市の中心部。ケーブルカーやコリアンタウン、展望地が集まる。'},
+ 'golden-horn':{ru:'Залив-легенда с двумя вантовыми мостами и военным портом.',zh:'拥有两座斜拉桥与军港的传奇海湾。',ja:'二つの斜張橋と軍港を抱く伝説の湾。'},
+ 'russky':{ru:'Огромный остров с фортификациями, мысами и дикими пляжами.',zh:'拥有堡垒、海角与野滩的大岛。',ja:'砲台・岬・天然ビーチを持つ巨大な島。'},
+ 'popov':{ru:'Остров дайверов и подводных садов Японского моря.',zh:'潜水者与日本海水下花园之岛。',ja:'ダイバーと日本海の海中庭園の島。'},
+ 'putyatin':{ru:'Скалистый остров со смотровой башней и колониями птиц.',zh:'设有瞭望塔与鸟群的岩岛。',ja:'見張り塔と鳥のコロニーがある岩島。'},
+ 'reineke':{ru:'Южная окраина залива Петра Великого, где часто бывают киты.',zh:'大彼得湾南缘，常见鲸群出没。',ja:'ピョートル大帝湾の南岸、鯨がよく現れる。'},
+ 'triozeroje':{ru:'Мыс Дежнёва: три озера разделены узкими перешейками с видом сразу на два моря.',zh:'德兹尼奥夫角：三个湖由狭窄地峡分隔，可同时眺望两片海域。',ja:'ジェジニョフ岬：細い砂嘴で隔てられた三つの湖、同時に二つの海が見える。'},
+ 'khanka':{ru:'Крупнейшее озеро края, утренние туманы и миграции птиц.',zh:'区内最大湖泊，晨雾与候鸟迁徙之地。',ja:'地方最大の湖、朝霧と渡り鳥の中継地。'},
+ 'razvali':{ru:'Незамерзающее болото с редкими видами растений.',zh:'不冻沼泽，珍稀植物栖息。',ja:'凍らない沼沢、希少植物の棲息地。'},
+ 'buzhanok':{ru:'Таёжное озеро в окружении кедрово-широколиственных лесов.',zh:'被针阔混交林环抱的泰加湖。',ja:'針広混交林に囲まれたタイガの湖。'},
+ 'tigers':{ru:'Земля леопарда и тигра — заповедник амурских кошек.',zh:'豹虎之乡——东北猫科动物保护区。',ja:'ヒョウとトラの大地——アムールネコの保護区。'},
+ 'krab-market':{ru:'Центральный рынок с живой камчатской и сахалинской рыбой.',zh:'有鲜活堪察加与库页海鲜的中心市场。',ja:'カムチャツカ産・サハリン産の活魚市場。'},
+ 'oyster-bay':{ru:'Устричные фермы в Амурском заливе — свежая добыча каждый день.',zh:'阿穆尔湾的牡蛎养殖场，每日现捕。',ja:'アムール湾の牡蠣養殖場、毎日収穫。'},
+ 'yuzhno':{ru:'Столица Сахалина с канатной дорогой и горными склонами.',zh:'库页首府，有索道与山坡。',ja:'サハリンの首都、ゴンドラと山岳スロープあり。'},
+ 'aniva':{ru:'Мыс Анива — маяк и ветреные скалы южного берега.',zh:'阿尼瓦角——灯塔与南部海岸的风蚀岩。',ja:'アニヴァ岬——灯台と南岸の風蝕岩礁。'},
+ 'tony-loki':{ru:'Полуострок Локі з белыми песчаными дюнами.',zh:'洛基半岛的白色沙丘。',ja:'ロキ半島の白い砂丘。'},
+ 'nevelsk':{ru:'Узкий пролив между Сахалином и материком.',zh:'连接大陆与库页岛的狭窄海峡。',ja:'本土とサハリンを分ける狭い海峡。'},
+ 'poronais':{ru:'Север Сахалина с водопадами и медведями.',zh:'库页北部，瀑布与棕熊之地。',ja:'サハリン北部、滝とヒグマの地。'},
+ 'makushi':{ru:'Высшая точка острова — панорама двух побережий.',zh:'全岛最高点，俯瞰两岸全景。',ja:'島の最高峰、両岸のパノラマ。'},
+ 'aleksandrovsk':{ru:'Западное побережье с широкими песчаными косами.',zh:'西部海岸的宽阔沙嘴。',ja:'西海岸の広い砂嘴。'},
+ 'korstakov':{ru:'Восточный Корсаков — рыболовные порты и закаты.',zh:'东部科尔萨科夫——渔港与落日。',ja:'東部のコルサコフ——漁港と夕陽。'},
+ 'salmon':{ru:'Реки красной нерестовой путины в августе.',zh:'八月的红鲑产卵季。',ja:'8月の紅鮭の遡上シーズン。'},
+ 'crab-sak':{ru:'Королевский краб прямо с промысловых судов.',zh:'捕捞船直供的帝王蟹。',ja:'漁船直送のタラバガニ。'},
+ 'beluga':{ru:'Амурская белуха — эндемик под угрозой исчезновения.',zh:'濒临灭绝的特有种——中华白海豚近亲。',ja:'絶滅危惧種のアムールネズミイルカ。'},
+ 'iturup':{ru:'Крупнейший остров гряды с действующими вулканами.',zh:'群岛最大岛，多座活火山。',ja:'列島最大の島、複数の活火山あり。'},
+ 'kunashir':{ru:'Остров четырёх вулканов, включая Менделеева и Головнина.',zh:'四座火山之岛，含门捷列夫与戈洛夫宁火山。',ja:'メンデレーエフなど四つの火山の島。'},
+ 'shikotan':{ru:'Спокойный остров с тёплыми источниками и бухтами.',zh:'宁静小岛，温泉与海湾。',ja:'静かな島、温泉と入江あり。'},
+ 'habomai':{ru:'Самый близкий к Японии остров гряды.',zh:'最接近日本的群岛岛屿。',ja:'日本に最も近い列島の島。'},
+ 'simushir':{ru:'Дикий остров с огромной кальдерой.',zh:'拥有巨大破火山口的荒野之岛。',ja:'巨大カルデラを持つ荒ぶる島。'},
+ 'ketoi':{ru:'Остров-страж с базальтовыми столбами.',zh:'玄武岩石柱守卫之岛。',ja:'玄武岩柱の守りの島。'},
+ 'chirpoi':{ru:'Крайний остров с активным вулканизмом.',zh:'火山活动活跃的边远岛屿。',ja:'火山活動が活発な辺境の島。'},
+ 'urup':{ru:'Большой остров с горячими термальными реками.',zh:'拥有热泉大河的大岛。',ja:'熱水河をもつ大きな島。'},
+ 'ikonu':{ru:'Стратовулкан Икону с вечным дымом кратера.',zh:'常年冒烟的伊科努层状火山。',ja:'常に噴煙を上げるイコヌ成層火山。'},
+ 'paramushir':{ru:'Вулкан Эбеко выбрасывает пепел почти ежедневно.',zh:'埃贝科火山几乎每日喷发灰烬。',ja:'エベコ火山はほぼ毎日噴灰する。'},
+ 'atlasov':{ru:'Конец гряды у Камчатки — алтайская вершина.',zh:'靠近堪察加的群岛尽头山峰。',ja:'カムチャツカに近い列島の終点の峰。'}
+};
+const NAME={
+ 'vv-center':{ru:'Владивосток',zh:'海参崴',ja:'ウラジオストク'},'golden-horn':{ru:'Золотой Рог',zh:'金角湾',ja:'黄金の角'},'russky':{ru:'Остров Русский',zh:'俄罗斯岛',ja:'ルスキー島'},'popov':{ru:'Остров Попова',zh:'波波夫岛',ja:'ポポーフ島'},'putyatin':{ru:'Остров Путятина',zh:'普佳京岛',ja:'プチャーチン島'},'reineke':{ru:'Остров Рейнеке',zh:'莱涅克岛',ja:'ライネク島'},'triozeroje':{ru:'Трёхморье',zh:'三海岬',ja:'トリオゾーリェ'},'khanka':{ru:'Озеро Ханка',zh:'哈卡湖',ja:'ハンカ湖'},'razvali':{ru:'Озеро Развал',zh:'拉兹瓦尔湖',ja:'ラザヴァリ湖'},'buzhanok':{ru:'Озеро Бужанок',zh:'布扎诺克湖',ja:'ブジャノク湖'},'tigers':{ru:'Земля леопарда',zh:'豹乡',ja:'ヒョウの大地'},'krab-market':{ru:'Крабовый рынок',zh:'螃蟹市场',ja:'蟹市場'},'oyster-bay':{ru:'Устричная бухта',zh:'牡蛎湾',ja:'牡蠣の湾'},
+ 'yuzhno':{ru:'Южно-Сахалинск',zh:'南萨哈林斯克',ja:'ユジノサハリンスク'},'aniva':{ru:'Мыс Анива',zh:'阿尼瓦角',ja:'アニヴァ岬'},'tony-loki':{ru:'Полуостров Локи',zh:'洛基半岛',ja:'ロキ半島'},'nevelsk':{ru:'Пролив Невельского',zh:'涅韦尔斯科伊海峡',ja:'ネヴェリスクイ海峡'},'poronais':{ru:'Поронайск',zh:'波罗奈斯克',ja:'ポロナイスク'},'makushi':{ru:'Гора Муси',zh:'马库希山',ja:'ムシ山'},'aleksandrovsk':{ru:'Александровск-Сах.',zh:'亚历山大罗夫斯克',ja:'アレクサンドロフスク'},'korstakov':{ru:'Корсаков',zh:'科尔萨科夫',ja:'コルサコフ'},'salmon':{ru:'Путьина лосося',zh:'鲑鱼汛期',ja:'サケの遡上'},'crab-sak':{ru:'Королевский краб',zh:'帝王蟹',ja:'タラバガニ'},'beluga':{ru:'Амурская белуха',zh:'中华白豚',ja:'アムールネズミイルカ'},
+ 'iturup':{ru:'Итуруп',zh:'择捉岛',ja:'択捉島'},'kunashir':{ru:'Кунашир',zh:'国后岛',ja:'国後島'},'shikotan':{ru:'Шикотан',zh:'色丹岛',ja:'色丹島'},'habomai':{ru:'Хабомай',zh:'齿舞群岛',ja:'歯舞群島'},'simushir':{ru:'Симушир',zh:'纱那岛',ja:'紗那島'},'ketoi':{ru:'Кетой',zh:'知念弥岛',ja:'毛界島'},'chirpoi':{ru:'Чирпой',zh:'春浦岛',ja:'春浦島'},'urup':{ru:'Уруп',zh:'得抚岛',ja:'得撫島'},'ikonu':{ru:'Икону',zh:'伊科努岛',ja:'イコヌ島'},'paramushir':{ru:'Парамушир',zh:'帕拉穆希尔',ja:'パラムシル島'},'atlasov':{ru:'Атласова',zh:'阿特拉索夫',ja:'アトラスフ島'}
+};
+const SEASON={'vv-center':{ru:'круглый год',zh:'全年',ja:'通年'},'golden-horn':{ru:'весна–осень',zh:'春夏秋',ja:'春〜秋'},'russky':{ru:'июнь–сентябрь',zh:'六至九月',ja:'6〜9月'},'popov':{ru:'лето',zh:'夏季',ja:'夏'},'putyatin':{ru:'июль–август',zh:'七至八月',ja:'7〜8月'},'reineke':{ru:'июнь–август',zh:'六至八月',ja:'6〜8月'},'triozeroje':{ru:'май–октябрь',zh:'五至十月',ja:'5〜10月'},'khanka':{ru:'весна–осень',zh:'春秋',ja:'春・秋'},'razvali':{ru:'круглый год',zh:'全年',ja:'通年'},'buzhanok':{ru:'лето',zh:'夏季',ja:'夏'},'tigers':{ru:'зима–весна',zh:'冬春',ja:'冬〜春'},'krab-market':{ru:'круглый год',zh:'全年',ja:'通年'},'oyster-bay':{ru:'сентябрь–март',zh:'九至三月',ja:'9〜3月'},'yuzhno':{ru:'круглый год',zh:'全年',ja:'通年'},'aniva':{ru:'июнь–сентябрь',zh:'六至九月',ja:'6〜9月'},'tony-loki':{ru:'лето',zh:'夏季',ja:'夏'},'nevelsk':{ru:'лето',zh:'夏季',ja:'夏'},'poronais':{ru:'июль–август',zh:'七至八月',ja:'7〜8月'},'makushi':{ru:'июнь–сентябрь',zh:'六至九月',ja:'6〜9月'},'aleksandrovsk':{ru:'лето',zh:'夏季',ja:'夏'},'korstakov':{ru:'лето',zh:'夏季',ja:'夏'},'salmon':{ru:'август–октябрь',zh:'八至十月',ja:'8〜10月'},'crab-sak':{ru:'осень',zh:'秋季',ja:'秋'},'beluga':{ru:'июнь–сентябрь',zh:'六至九月',ja:'6〜9月'},'iturup':{ru:'июль–сентябрь',zh:'七至九月',ja:'7〜9月'},'kunashir':{ru:'июль–сентябрь',zh:'七至九月',ja:'7〜9月'},'shikotan':{ru:'лето',zh:'夏季',ja:'夏'},'habomai':{ru:'лето',zh:'夏季',ja:'夏'},'simushir':{ru:'август',zh:'八月',ja:'8月'},'ketoi':{ru:'лето',zh:'夏季',ja:'夏'},'chirpoi':{ru:'лето',zh:'夏季',ja:'夏'},'urup':{ru:'лето',zh:'夏季',ja:'夏'},'ikonu':{ru:'лето',zh:'夏季',ja:'夏'},'paramushir':{ru:'июль–август',zh:'七至八月',ja:'7〜8月'},'atlasov':{ru:'лето',zh:'夏季',ja:'夏'}};
+const TIME={'vv-center':'—','golden-horn':'30 мин','russky':'день','popov':'паром 2 ч','putyatin':'парк','reineke':'катер','triozeroje':'12 мин','khanka':'2 ч','razvali':'1 ч','buzhanok':'трек','tigers':'тур','krab-market':'час','oyster-bay':'дег.','yuzhno':'полдня','aniva':'2 ч','tony-loki':'трек','nevelsk':'авто','poronais':'день','makushi':'восхождение','aleksandrovsk':'2 ч','korstakov':'вечер','salmon':'река','crab-sak':'рынок','beluga':'экспедиц.','iturup':'круиз','kunashir':'экскурс.','shikotan':'день','habomai':'катер','simushir':'вертолёт','ketoi':'катер','chirpoi':'круиз','urup':'катер','ikonu':'высадка','paramushir':'круиз','atlasov':'экспедиц.'};
+const DIST={'vv-center':'база','golden-horn':'5 км','russky':'15 км','popov':'25 км','putyatin':'30 км','reineke':'35 км','triozeroje':'12 км','khanka':'180 км','razvali':'200 км','buzhanok':'220 км','tigers':'150 км','krab-market':'2 км','oyster-bay':'18 км','yuzhno':'рейс','aniva':'30 км','tony-loki':'40 км','nevelsk':'15 км','poronais':'300 км','makushi':'250 км','aleksandrovsk':'200 км','korstakov':'120 км','salmon':'река','crab-sak':'порт','beluga':'север','iturup':'круиз','kunashir':'круиз','shikotan':'катер','habomai':'катер','simushir':'вертолёт','ketoi':'катер','chirpoi':'круиз','urup':'катер','ikonu':'высадка','paramushir':'круиз','atlasov':'эксп.'};
+
+const RTITLE={r1:{ru:'Приморье: бухты и острова',zh:'滨海：海湾与岛屿',ja:'沿海：入江と島々'},r2:{ru:'Приморье→Сахалин: морская линия',zh:'滨海→库页：海上线路',ja:'沿海→サハリン：海上線'},r3:{ru:'Курильская вулканическая экспедиция',zh:'千岛火山远征',ja:'クリル火山遠征'},r4:{ru:'Большая дальневосточная экспедиция',zh:'远东大远征',ja:'極東大遠征'},r5:{ru:'Владивосток за один день',zh:'一天玩转海参崴',ja:'ウラジオストク日帰り'},r6:{ru:'Сахалинская гастролиния',zh:'库页美食线',ja:'サハリン美食巡礼'}};
+const RDESC={r1:{ru:'Классический старт: Золотой Рог, Русский остров и знаменитое Трёхморье на мысе Дежнёва.',zh:'经典起点：金角湾、俄罗斯岛以及德兹尼奥夫角著名的三海岬。',ja:'定番の出発点：黄金の角、ルスキー島、ジェジニョフ岬のトリオゾーリェ。'},r2:{ru:'Переход через море на Сахалин: Аниский маяк, путины и крабы.',zh:'跨海前往库页岛：阿尼瓦灯塔、鲑汛与帝王蟹。',ja:'海を越えてサハリンへ：アニヴァ灯台、鮭の遡上、タラバガニ。'},r3:{ru:'Вертолёты, катера и дымящие кальдеры семи островов гряды.',zh:'直升机、快艇与七座火山的冒烟破火山口。',ja:'ヘリとボート、七つの火山の噴煙カルデラ。'},r4:{ru:'Максимальный маршрут: все три региона подряд за две недели.',zh:'极限行程：两周内串联全部三个区域。',ja:'究極ルート：二週間で三地域を縦断。'},r5:{ru:'Быстрый city-walk по центру Владивостока и набережной.',zh:'海参崴市中心与海滨的快速漫步。',ja:'ウラジオ中心部と遊歩道のショート散策。'},r6:{ru:'Фокус на вкусах: рыба, крабы, устрицы и местные рестораны.',zh:'聚焦味觉：鱼、蟹、牡蛎与本地餐厅。',ja:'味覚特化：魚・蟹・牡蠣と地元レストラン。'}};
+
+/* icons for route items */
+const ICON={anchor:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="5" r="2"/><path d="M12 7v13M5 12H3a9 9 0 0 0 18 0h-2M8 15l4 5 4-5"/></svg>',ship:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 15l1.5 4.5A2 2 0 0 0 6.4 21h11.2a2 2 0 0 0 1.9-1.5L21 15M4 15h16M8 15V8h8v7M12 8V4"/></svg>',volcano:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M2 20h20L15 6l-3 4-2-3L2 20z"/><path d="M12 3c1 1 1 2 0 3"/></svg>',compass:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="9"/><path d="M15 9l-2 5-4 1 2-5z"/></svg>',pin:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 21s-7-6.5-7-11a7 7 0 0 1 14 0c0 4.5-7 11-7 11z"/><circle cx="12" cy="10" r="2.5"/></svg>',fork:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M6 3v7a2 2 0 0 0 4 0V3M8 10v11M18 3c-1.5 0-2.5 2-2.5 5s1 4 2.5 4v9"/></svg>'};
+
+/* ================= STATE ================= */
+let LANG=(localStorage.getItem('feg_lang')||'ru'); if(!DICT[LANG])LANG='ru';
+let THEME=(localStorage.getItem('feg_theme')||'white');
+let activeRegion='all', selectedRoute=null, galleryIdx=0;
+const $=s=>document.querySelector(s), $$=s=>[...document.querySelectorAll(s)];
+const t=k=>DICT[LANG][k]??DICT.ru[k]??k;
+const pick=o=>typeof o==='string'?o:(o&&o[LANG]!=null?o[LANG]:o.ru);
+const reduce=matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+/* ================= RENDER POIs ================= */
+function renderPOIs(){
+ const layer=$('#poiLayer'); layer.innerHTML='';
+ SPOTS.forEach((s,i)=>{
+   const g=document.createElementNS('http://www.w3.org/2000/svg','g');
+   g.setAttribute('class','poi'); g.dataset.id=s.id; g.dataset.region=REGIONS[s.region][1].replace('reg_','');
+   g.style.setProperty('--ring',CAT_COLOR[s.cat]);
+   const hidden=activeRegion!=='all'&&activeRegion!==g.dataset.region?'hidden':'';
+   if(hidden)g.setAttribute('visibility','hidden');
+   g.innerHTML=`<circle class="poi-pulse" cx="${s.x}" cy="${s.y}" r="5" style="animation-delay:${(i%6)*0.3}s"/>`+
+     `<circle class="poi-ring" cx="${s.x}" cy="${s.y}" r="8"/><circle class="poi-dot" cx="${s.x}" cy="${s.y}" r="5"/>`+
+     `<text x="${s.x}" y="${s.y-13}" text-anchor="middle">${pick(NAME[s.id])}</text>`;
+   g.addEventListener('click',()=>openDetail(s.id,g));
+   g.addEventListener('mouseenter',e=>showTip(s,e.currentTarget));
+   g.addEventListener('mouseleave',hideTip);
+   layer.appendChild(g);
+ });
+}
+function showTip(s,node){
+ const tip=$('#mapTip'), stage=$('#mapStage').getBoundingClientRect(), nb=node.getBoundingClientRect();
+ tip.textContent=pick(NAME[s.id]);
+ tip.style.left=(nb.left-stage.left+nb.width/2)+'px';
+ tip.style.top=(nb.top-stage.top)+'px';
+ tip.classList.add('show');
+}
+function hideTip(){$('#mapTip').classList.remove('show')}
+
+function openDetail(id,node){
+ $$('.poi').forEach(p=>p.classList.remove('sel')); node.classList.add('sel');
+ $('#dpImg').src=`https://picsum.photos/seed/${SPOTS.find(x=>x.id===id).img}/200/200`;
+ $('#dpType').textContent=t('cat_'+SPOTS.find(x=>x.id===id).cat);
+ $('#dpType').className='tag '+SPOTS.find(x=>x.id===id).cat;
+ $('#dpName').textContent=pick(NAME[id]);
+ $('#dpRegion').textContent=t(REGIONS[SPOTS.find(x=>x.id===id).region][1]);
+ $('#dpDesc').textContent=pick(DESC[id]);
+ $('#dpSeason').textContent=pick(SEASON[id]);
+ $('#dpTime').textContent=TIME[id];
+ $('#dpDist').textContent=DIST[id];
+ $('#detailPanel').classList.add('open');
+}
+$('#dpClose').addEventListener('click',()=>{$('#detailPanel').classList.remove('open');$$('.poi').forEach(p=>p.classList.remove('sel'))});
+
+/* region tabs */
+$('#regionTabs').addEventListener('click',e=>{
+ const b=e.target.closest('button'); if(!b)return;
+ $$('#regionTabs button').forEach(x=>x.classList.toggle('active',x===b));
+ activeRegion=b.dataset.region;
+ // dim non-target land groups
+ $$('.map-svg [data-group]').forEach(g=>{
+   if(activeRegion==='all'||g.dataset.group===activeRegion||g.dataset.group==='routes'){g.style.opacity=1;}
+   else g.style.opacity=.28;
+ });
+ renderPOIs();
+});
+
+/* ================= ROUTES ================= */
+function renderRoutes(){
+ const list=$('#routeList'); list.innerHTML='';
+ ROUTES.forEach(r=>{
+   const el=document.createElement('button');
+   el.className='route-item'+(selectedRoute===r.id?' active':''); el.dataset.id=r.id;
+   el.style.setProperty('--rc',r.color);
+   const regs=r.regions.map(i=>t(REGIONS[i][1])).join(' · ');
+   el.innerHTML=`<span class="ri-icon">${ICON[r.icon]}</span><span class="ri-main"><span class="ri-name">${pick(RTITLE[r.id])}</span><span class="ri-regions">${regs}</span><span class="ri-stats"><span>${r.days} ${t('meta_days')}</span><span>${r.dist}</span><span>${r.price}</span></span></span><span class="ri-arrow">→</span>`;
+   el.addEventListener('click',()=>selectRoute(r.id));
+   list.appendChild(el);
+ });
+ renderPreview();
+}
+function selectRoute(id){selectedRoute=id;renderRoutes();if(reduce)renderPreview();else animatePreview();}
+function renderPreview(){
+ const r=ROUTES.find(x=>x.id===(selectedRoute||ROUTES[0].id));
+ const pv=$('#routePreview');
+ pv.style.setProperty('--rc',r.color);
+ pv.innerHTML=`<div class="rp-img"><span class="rp-flag tag">${r.days} ${t('meta_days')} · ${r.dist}</span><img src="https://picsum.photos/seed/${r.img}/800/500" alt=""></div>
+  <div class="rp-body"><h3 class="rp-title">${pick(RTITLE[r.id])}</h3><p class="rp-desc">${pick(RDESC[r.id])}</p>
+  <div class="rp-chips">${r.regions.map(i=>`<span class="chip">${t(REGIONS[i][1])}</span>`).join('')}<span class="chip">🌊 ${r.season[LANG]||r.season.ru}</span></div>
+  <div class="rp-timeline">${r.stops.filter(s=>NAME[s]).map((s,idx)=>`<div class="rp-stop"><span class="rs-node"></span><div><span class="rs-day">${t('day_word')+''+(idx+1)}</span><div class="rs-name">${pick(NAME[s])}</div></div></div>`).join('')}</div>
+  <div class="rp-foot"><div class="rp-price">${r.price}<small>${t('meta_from')} / чел.</small></div><a class="btn btn-primary" href="#">${t('book')}</a></div></div>`;
+}
+function animatePreview(){const pv=$('#routePreview');pv.animate([{opacity:.3,transform:'translateY(10px)'},{opacity:1,transform:'none'}],{duration:400,easing:'cubic-bezier(.2,.8,.2,1)'});}
+
+/* ================= GALLERY ================= */
+function renderGallery(){
+ const grid=$('#galleryGrid'); grid.innerHTML='';
+ GAL.forEach((g,i)=>{
+   const el=document.createElement('figure'); el.className='gitem reveal'; el.dataset.i=i;
+   el.innerHTML=`<span class="g-badge chip">${t('nav_gallery')}</span><img loading="lazy" src="https://picsum.photos/seed/${g.src}/${i%3===0?600:520}/${i%3===0?760:i%2?420:640}" alt="${pick(g.t)}"><figcaption class="g-cap"><h4>${pick(g.t)}</h4><p>${pick(g.s)}</p></figcaption>`;
+   el.addEventListener('click',()=>openLightbox(i));
+   grid.appendChild(el);
+ });
+ observeReveals(grid);
+}
+function openLightbox(i){galleryIdx=i;updateLB();$('#lightbox').classList.add('open');document.body.style.overflow='hidden';}
+function closeLB(){$('#lightbox').classList.remove('open');document.body.style.overflow='';}
+function updateLB(){const g=GAL[galleryIdx];$('#lbImg').src=`https://picsum.photos/seed/${g.src}/1200/800`;$('#lbTitle').textContent=pick(g.t);$('#lbSub').textContent=pick(g.s);}
+$('#lbClose').onclick=closeLB;$('#lbPrev').onclick=()=>{galleryIdx=(galleryIdx-1+GAL.length)%GAL.length;updateLB();};$('#lbNext').onclick=()=>{galleryIdx=(galleryIdx+1)%GAL.length;updateLB();};
+$('#lightbox').addEventListener('click',e=>{if(e.target.id==='lightbox')closeLB();});
+addEventListener('keydown',e=>{if(!$('#lightbox').classList.contains('open'))return;if(e.key==='Escape')closeLB();if(e.key==='ArrowRight')$('#lbNext').click();if(e.key==='ArrowLeft')$('#lbPrev').click();});
+
+/* ================= REVIEWS ================= */
+function renderReviews(){
+ const box=$('#reviewCards'); box.innerHTML='';
+ REVIEWS.forEach(rv=>{
+   const stars='★'.repeat(rv.stars)+'☆'.repeat(5-rv.stars);
+   const el=document.createElement('article'); el.className='tcard reveal';
+   el.innerHTML=`<span class="qmark">”</span><div class="stars">${stars}</div><p class="tquote">${pick(rv.text)}</p><div class="tperson"><div class="tavatar"><img src="https://picsum.photos/seed/${rv.av}/100/100" alt=""></div><div><div class="tp-name">${pick(rv.name)}</div><div class="tp-role">${pick(rv.role)}</div></div></div>`;
+   box.appendChild(el);
+ });
+ observeReveals(box);
+}
+
+/* ================= MARQUEE ================= */
+function renderMarquee(){
+ const words=[];
+ ['reg_primorye','reg_sakhalin','reg_kurils','cat_vulcan','cat_bay','cat_isle','cat_gastro'].forEach(k=>words.push(t(k)));
+ const extra=['Вулканы','Бухты','Киты','Краб','Устрицы','Туман над Ханкой','Трёхморье'];
+ const all=[...words,...extra,...words.slice().reverse()];
+ $('#mqTrack').innerHTML=all.concat(all).map(w=>`<span>${w}</span>`).join('');
+}
+
+/* ================= I18N APPLY ================= */
+function applyLang(){
+ document.documentElement.lang=LANG==='zh'?'zh-CN':LANG;
+ $$('[data-i18n]').forEach(el=>el.textContent=t(el.dataset.i18n));
+ document.title=LANG==='ru'?'FarEastGo · Дальний Восток на кончиках пальцев':LANG==='zh'?'FarEastGo · 指尖上的远东':'FarEastGo · 指先の極東';
+ renderPOIs();renderRoutes();renderGallery();renderReviews();renderMarquee();
+ // re-init reveals already visible handled below
+}
+
+/* ================= THEME ================= */
+function setTheme(th){THEME=th;document.documentElement.dataset.theme=th;localStorage.setItem('feg_theme',th);
+ $('#themeIcon').innerHTML= th==='blue'
+   ?'<path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z"/>'
+   :'<circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/>';
+}
+$('#themeBtn').addEventListener('click',()=>setTheme(THEME==='white'?'blue':'white'));
+
+/* ================= LANG SEG ================= */
+$$('.lang-seg button').forEach(b=>b.addEventListener('click',()=>{
+ LANG=b.dataset.lang; localStorage.setItem('feg_lang',LANG);
+ $$('.lang-seg button').forEach(x=>x.classList.toggle('active',x===b));
+ applyLang();
+}));
+
+/* ================= MENU ================= */
+$('#menuBtn').addEventListener('click',()=>$('#nav').classList.toggle('nav-menu-open'));
+$$('#navLinks a').forEach(a=>a.addEventListener('click',()=>$('#nav').classList.remove('nav-menu-open')));
+
+/* ================= REVEALS ================= */
+let io;
+function observeReveals(scope){
+ scope=scope||document;
+ [...scope.querySelectorAll('.reveal:not(.observed),.mask:not(.observed)')].forEach(el=>{el.classList.add('observed');io.observe(el);});
+}
+io=new IntersectionObserver(es=>es.forEach(e=>{if(e.isIntersecting){e.target.classList.add('in');io.unobserve(e.target);}}),{threshold:.15,rootMargin:'0px 0px -8% 0px'});
+
+/* counters */
+function runCounters(){
+ $$('[data-count]').forEach(el=>{
+   const target=+el.dataset.count; let cur=0; const step=Math.max(1,target/40);
+   const tick=()=>{cur+=step;if(cur>=target){el.textContent=target}else{el.textContent=Math.floor(cur);requestAnimationFrame(tick)}};
+   requestAnimationFrame(tick);
+ });
+}
+
+/* scramble title */
+function scramble(el){
+ if(reduce)return;
+ const final=el.dataset.final; const chars='アイウエオ漢字カナ㍿▓░#@%&';
+ let frame=0; const total=final.length;
+ const iv=setInterval(()=>{
+   let out='';
+   for(let i=0;i<total;i++){out+= i<frame?final[i]:(final[i]===' '?' ':chars[Math.random()*chars.length|0]);}
+   el.textContent=out; frame++;
+   if(frame>total){clearInterval(iv);el.textContent=final;}
+ },28);
+}
+
+/* init */
+setTheme(THEME);
+$$('.lang-seg button').forEach(x=>x.classList.toggle('active',x.dataset.lang===LANG));
+applyLang();
+runCounters();
+scramble($('.scramble'));
+observeReveals(document);
+// sticky preview default
+selectedRoute=ROUTES[0].id; renderRoutes();
+</script>
+</body>
+</html>
